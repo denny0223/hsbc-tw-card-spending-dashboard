@@ -58,4 +58,48 @@ test("區分繳款、回饋與其他負項，待核對涵蓋國內外低信心�
     assert.equal(app.normalizeRecord({ ...record, isForeignTxn }).needsReview, true);
   }
   assert.equal(app.normalizeRecord({ ...record, description: "國外交易手續費" }).needsReview, false);
+  assert.equal(app.normalizeRecord({ ...record, description: "Uber Eats" }).purpose, "餐飲");
+});
+
+test("從商戶或業態判定用途，保留付款代號與不明縮寫", () => {
+  for (const [description, expected] of [
+    ["商線－原價屋電腦", "3C 與電子產品"], ["蘋果電腦－台灣－EC", "3C 與電子產品"],
+    ["五福旅行社", "旅遊服務"], ["ＧＰＹＳＵＫＩＹＡ", "餐飲"], ["街口電支－必勝客", "餐飲"],
+    ["ＬＯＧ＊ＭＹＶＲＮ", "交通"], ["EAST JAPAN RAILWAY", "交通"], ["JREASTSHOPPINGCENTER", "購物與日常"],
+    ["JREASTRESTAURANTS", "餐飲"], ["商線-星睿食品", "購物與日常"], ["年費", "費用"],
+    ["街口TWQR跨機構購物", "其他"], ["TST*UNKNOWN", "其他"], ["CAMPUSCA", "其他"],
+    ["APPLE PAY", "其他"], ["咖啡機設備", "其他"], ["研究機構", "其他"],
+  ]) {
+    assert.equal(app.normalizeRecord({ ...record, description }).purpose, expected, description);
+  }
+  const inferred = app.normalizeRecord({ ...record, description: "街口電支-範例麵店" });
+  assert.equal(inferred.merchant, "範例麵店");
+  assert.equal(inferred.purpose, "餐飲");
+  assert.equal(inferred.needsReview, true);
+  const fee = app.normalizeRecord({ ...record, description: "國外交易手續費UNIQLO", isForeignTxn: false });
+  assert.equal(fee.purpose, "費用");
+  assert.equal(fee.isForeignFee, true);
+  assert.equal(app.normalizeRecord({ ...record, description: "年費" }).isForeignFee, false);
+});
+
+test("辨識帳單上的交通業者和商店，保留無法判定的交易", () => {
+  for (const [description, merchant, purpose] of [
+    ["Ｐｉ－新竹市停車費", "新竹市停車費", "交通"],
+    ["GPY臺北大眾捷運股份", "台北捷運", "交通"],
+    ["GPY高雄捷運乘車", "高雄捷運", "交通"],
+    ["GPY桃園捷運A1站", "桃園捷運", "交通"],
+    ["GPY國營臺灣鐵路公司", "台鐵", "交通"],
+    ["街口電支-全家便利商店", "全家 FamilyMart", "購物與日常"],
+    ["街口電支-統一超商", "7-ELEVEN", "購物與日常"],
+    ["中華電信", "中華電信", "訂閱與服務"],
+    ["台灣大哥大", "台灣大哥大", "訂閱與服務"],
+  ]) {
+    const row = app.normalizeRecord({ ...record, description });
+    assert.equal(row.merchant, merchant);
+    assert.equal(row.purpose, purpose);
+    assert.equal(row.needsReview, false);
+  }
+  for (const description of ["高雄捷運站咖啡店", "Pi-測試商店", "全家旅行"]) {
+    assert.equal(app.normalizeRecord({ ...record, description }).needsReview, true);
+  }
 });

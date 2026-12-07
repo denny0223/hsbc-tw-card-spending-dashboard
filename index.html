@@ -219,110 +219,177 @@ function normalizeText(s){
 }
 function unique(arr){ return Array.from(new Set(arr)); }
 
+const merchantRules = [
+  [/原價屋(?:電腦)?|^COOLPC\b/i, "原價屋", "3C 與電子產品", 0.96],
+  [/蘋果電腦|^APPLE\s*(?:RETAIL|STORE)(?:\b|\d)/i, "Apple Store", "3C 與電子產品", 0.94],
+  [/^YUBICO/i, "Yubico", "3C 與電子產品", 0.94],
+  [/五福旅行社|五福旅遊/, "五福旅遊", "旅遊服務", 0.95],
+  [/^VELTRA(?:\*|\b)/i, "VELTRA", "旅遊服務", 0.93],
+  [/^(?:信用卡|正卡|附卡)?年費$/, "信用卡年費", "費用", 0.98],
+
+  // ── 旅宿 ──────────────────────────────────────────────────
+  [/AGODA/i,                         "Agoda",                    "旅宿",     0.96],
+  [/BOOKING/i,                       "Booking.com",              "旅宿",     0.96],
+  [/AIRBNB/i,                        "Airbnb",                   "旅宿",     0.96],
+
+  // ── 航空 ──────────────────────────────────────────────────
+  [/JAL|JALAIRLINE|JALWELLNESS/i,    "日本航空 (JAL)",            "交通",     0.95],
+  [/FINNAIR/i,                       "Finnair",                  "交通",     0.95],
+  [/LUFTHANSA/i,                     "Lufthansa",                "交通",     0.95],
+  [/EUROWINGS/i,                     "Eurowings",                "交通",     0.95],
+  [/^KOREAN\s*AIR(?:LINES|\d|\b)|大韓航空/i, "大韓航空", "交通", 0.95],
+  [/^ALASKA\s*AIR(?:LINES|\d|\b)|阿拉斯加航空/i, "Alaska Airlines", "交通", 0.95],
+  [/華信航空/, "華信航空", "交通", 0.95],
+  [/NORWEGIAN/i,                     "Norwegian Air",            "交通",     0.95],
+
+  // ── 陸路交通 ──────────────────────────────────────────────
+  [/^[臺台]北大眾捷運/i,               "台北捷運",                 "交通",     0.95],
+  [/^高雄捷運(?:股份|公司|KAOH|乘車|票|$)/i, "高雄捷運",          "交通",     0.95],
+  [/^桃園捷運(?:股份|公司|A\d+站|乘車|票|$)/i, "桃園捷運",        "交通",     0.95],
+  [/^(?:國營)?[臺台](?:鐵公司|灣鐵路公司)/i, "台鐵",             "交通",     0.95],
+  [/國光(?:汽車)?客運/, "國光客運", "交通", 0.95],
+  [/^EAST\s*JAPAN\s*RAILWAY/i, "JR 東日本", "交通", 0.94],
+  [/^SKYLINER\s*E[- ]?TICKET/i, "京成 Skyliner", "交通", 0.95],
+  [/^(?:LOG\*)?MYVRN/i, "myVRN", "交通", 0.95],
+  [/^RUTER\s*APP/i, "Ruter", "交通", 0.95],
+  [/^HIGHWAYBUS\.COM/i, "highwaybus.com", "交通", 0.94],
+  [/^TALLINK\s*TICKET/i, "Tallink", "交通", 0.93],
+  [/高鐵|T EXPRESS|HSR/i,            "台灣高鐵",                 "交通",     0.92],
+  [/DBVERTRIEB|DEUTSCHE BAHN/i,      "Deutsche Bahn (DB)",       "交通",     0.93],
+  [/MTA\*|NYCTPAYG/i,                "MTA（紐約地鐵）",           "交通",     0.95],
+  [/HSLMOBII|HSLFI/i,                "HSL（赫爾辛基大眾運輸）",   "交通",     0.93],
+  [/LIME\*|^LIME /i,                 "Lime 電動滑板車",          "交通",     0.90],
+  [/微笑單車|YOUBIKE/i,               "YouBike 微笑單車",         "交通",     0.95],
+  [/台灣大車隊|55688/i,               "台灣大車隊",               "交通",     0.93],
+  [/UBER\s*EATS/i,                   "Uber Eats",                "餐飲",     0.90],
+  [/UBR\*|UBER/i,                    "Uber",                     "交通",     0.86],
+
+  // ── 便利商店 ──────────────────────────────────────────────
+  [/FAMILY\s*MART|全家便利商店/i,     "全家 FamilyMart",          "購物與日常", 0.95],
+  [/SEVEN.?ELEVEN|7.?ELEVEN|7-ELEV|SEVENELEV|統一超商/i, "7-ELEVEN", "購物與日常", 0.95],
+  [/LAWSON/i,                        "Lawson",                   "購物與日常", 0.95],
+  [/萊爾富|^HI[- ]?LIFE\b/i, "萊爾富", "購物與日常", 0.95],
+
+  // ── 超市 ──────────────────────────────────────────────────
+  [/LIFECORPORATION|LIFE CORP/i,     "LIFE（日本超市）",          "購物與日常", 0.90],
+  [/EDEKA/i,                         "EDEKA",                    "購物與日常", 0.93],
+  [/LIDL/i,                          "LIDL",                     "購物與日常", 0.93],
+  [/KAUFLAND|KAUFL/i,                "Kaufland",                 "購物與日常", 0.92],
+  [/TRADERJOE|TRADER JOE/i,          "Trader Joe's",             "購物與日常", 0.92],
+  [/WHOLEFDS|WHOLE FOODS/i,          "Whole Foods",              "購物與日常", 0.92],
+  [/REWE/i,                          "REWE",                     "購物與日常", 0.92],
+  [/ROSSMANN/i,                      "Rossmann",                 "購物與日常", 0.92],
+  [/CARREFOUR|家樂福/i,              "家樂福",                   "購物與日常", 0.92],
+  [/PXMART|全聯/i,                   "全聯",                     "購物與日常", 0.92],
+  [/JR\s*EAST\s*(?:SHOPPING|MALL)/i, "JR East 購物中心", "購物與日常", 0.93],
+  [/美廉社/, "美廉社", "購物與日常", 0.95],
+  [/^UNIQLO|優衣庫/i, "UNIQLO", "購物與日常", 0.95],
+  [/^(?:MEGA\s*)?D?DON\s*QUIJO|DON\s*DON\s*DONKI|唐吉訶德/i, "唐吉訶德", "購物與日常", 0.93],
+  [/^SAMSONITE/i, "Samsonite", "購物與日常", 0.93],
+  [/^ZWILLING/i, "ZWILLING", "購物與日常", 0.93],
+  [/^IKEA|宜家家居/i, "IKEA", "購物與日常", 0.95],
+  [/樂購蝦皮|蝦皮購物/i, "蝦皮購物", "購物與日常", 0.92],
+  [/星睿食品|SPARK\s*PROTEIN/i, "Spark Protein", "購物與日常", 0.93],
+  [/^潤泰(?:旭展|百益)股份|^CITYLINK購物/i, "CITYLINK", "購物與日常", 0.85],
+
+  // ── 餐飲 ──────────────────────────────────────────────────
+  [/FOODPANDA|^富胖達-/i, "foodpanda", "餐飲", 0.90],
+  [/STARBUCKS|星巴克/i,              "星巴克",                   "餐飲",     0.92],
+  [/MCDONALD|麥當勞/i,              "McDonald's",               "餐飲",     0.95],
+  [/肯德基|^KFC(?:肯德|\b)|^KENTUCKY\s*FRIE/i, "肯德基", "餐飲", 0.95],
+  [/必勝客|PIZZA\s*HUT/i, "必勝客", "餐飲", 0.95],
+  [/壽司郎|SUSHIRO/i, "壽司郎", "餐飲", 0.95],
+  [/^松屋[臺台](?:北|中|南)|松屋牛丼/, "松屋", "餐飲", 0.93],
+  [/^SUKIYA|すき家/i, "すき家 Sukiya", "餐飲", 0.95],
+  [/和民(?:餐飲|手作廚房)/, "和民", "餐飲", 0.95],
+  [/海底撈|HAIDILAO/i, "海底撈", "餐飲", 0.95],
+  [/薩莉亞|SAIZERIYA/i, "薩莉亞", "餐飲", 0.95],
+  [/萬客什鍋/, "萬客什鍋", "餐飲", 0.95],
+  [/開飯川食堂|好食城商場[- ]*開飯/, "開飯川食堂", "餐飲", 0.92],
+  [/拿坡里(?:披薩|比薩|炸雞|線上訂)/, "拿坡里", "餐飲", 0.94],
+  [/^LOUISA\s*CO(?:FFEE|TAIPEI|\b)|路易莎咖啡/i, "路易莎咖啡", "餐飲", 0.93],
+  [/心港國際有限公司|^HANKO\s*60\b/i, "HANKO 60", "餐飲", 0.93],
+  [/鑫森淼焱垚有限|^BAR\s*THY\b/i, "Bar THY 桃花源", "餐飲", 0.90],
+  [/回田蔬苑/, "回田蔬苑", "餐飲", 0.92],
+  [/FIVEGUYS|FIVE GUYS/i,            "Five Guys",                "餐飲",     0.93],
+  [/KATZ/i,                          "Katz's Deli",              "餐飲",     0.88],
+  [/VAPIANO/i,                       "Vapiano",                  "餐飲",     0.92],
+  [/PORTACOFFEE|PORTA COFFEE/i,      "Porta Coffee",             "餐飲",     0.90],
+  [/風來坊/i,                        "風來坊",                   "餐飲",     0.90],
+  [/DIMSUM|DIM SUM/i,                "飲茶餐廳",                 "餐飲",     0.85],
+  [/COFFEE FELLOW|PUBLICCOFFEE|COFFEEFELLOW|COFFEEFEL|ELBGOLD/i, "咖啡廳", "餐飲", 0.88],
+
+  // ── 文化與活動 ────────────────────────────────────────────
+  [/KKTIX|影城|CINEMA/i,             "票券/活動",                "文化與活動", 0.88],
+  [/^CCCV\s*GMBH\*\d+C\d+-MERCH/i, "Chaos Communication Congress", "購物與日常", 0.93],
+  [/^CCCV\s*GMBH\*\d+C\d+-/i, "Chaos Communication Congress", "文化與活動", 0.93],
+  [/^IWAPPARA\s*SKI|岩原スキー場/i, "岩原滑雪場", "文化與活動", 0.91],
+  [/TECHNOSEUM|MUSEUM|MUSEUM.SHOP/i, "博物館/展館",              "文化與活動", 0.84],
+  [/STATUEOFLIBERTY|STATUE OF LIB/i, "自由女神像",               "文化與活動", 0.93],
+  [/STATUECRUISE|STATUE CRUISE/i,    "自由女神像渡輪",           "文化與活動", 0.93],
+  [/NATIONALARCH|NATIONAL ARCH/i,    "美國國家檔案館",           "文化與活動", 0.88],
+  [/GETYOURGUIDE/i,                  "GetYourGuide 導覽活動",    "文化與活動", 0.92],
+  [/TOURIST.?INFO/i,                 "旅遊諮詢中心",             "文化與活動", 0.82],
+  [/WINTERTRAUM/i,                   "冬季市集",                 "文化與活動", 0.88],
+  [/MINERALB/i,                      "溫泉/礦泉浴",              "文化與活動", 0.82],
+  [/TEMPPELIAUKIO|TEMPPELI/i,        "岩石教堂（赫爾辛基）",      "文化與活動", 0.90],
+
+  // ── 訂閱與服務 ────────────────────────────────────────────
+  [/^中華電信/,                       "中華電信",                 "訂閱與服務", 0.95],
+  [/^[臺台]灣大哥大/,                 "台灣大哥大",               "訂閱與服務", 0.95],
+  [/NETFLIX|SPOTIFY|YOUTUBE/i,       "數位訂閱",                 "訂閱與服務", 0.92],
+  [/OPENAI|CHATGPT/i,                "OpenAI ChatGPT",           "訂閱與服務", 0.97],
+  [/^(?:ANTHROPIC\*CLAUDE|CLAUDE\.AI\s*SUB)/i, "Claude", "訂閱與服務", 0.96],
+  [/^GOOGLE\*GOOGLE\s*ONE/i, "Google One", "訂閱與服務", 0.96],
+  [/^CLOUDFLARE/i, "Cloudflare", "訂閱與服務", 0.95],
+  [/公視\s*OTT/i, "公視+", "訂閱與服務", 0.94],
+  [/FLIGHTRADAR/i,                   "Flightradar24",            "訂閱與服務", 0.93],
+  [/myfone|MYFONE/i,                 "myfone 電信",              "訂閱與服務", 0.92],
+  [/VODAFONE|VESTA\*VODAFONE/i,      "Vodafone 電信",            "訂閱與服務", 0.90],
+  [/FACEBK|FACEBOOK/i,               "Facebook 廣告",            "訂閱與服務", 0.88],
+
+  // ── 保險與金融 ────────────────────────────────────────────
+  [/CATHAY LIFE|CATHAYLIFE/i,        "國泰人壽",                 "保險與金融", 0.95],
+  [/國泰世紀產物/, "國泰產險", "保險與金融", 0.95],
+  [/\bINS(?:URANCE)?\b|保險/i,      "保險",                     "保險與金融", 0.72],
+
+  // ── 繳款/退款 ─────────────────────────────────────────────
+  [/繳款|轉帳/i,                     "繳款/轉帳",                "繳款/退款", 0.98],
+
+  // 有明確業態但沒有標準店名時，保留帳單上的店家文字。
+  [/台灣吉豚屋|大戶屋|藏壽司|HAMASUSH|陶板屋|和牛涮|添好運|麻古茶坊|東區粉圓|餃子樂|雞家莊|忠青商行/i, null, "餐飲", 0.90],
+  [/^POPEYES|^SHAKE\s*SHACK|^IN-N-OUT|^SUBWAY(?:#|\s*-)|^BENIHANA/i, null, "餐飲", 0.90],
+  [/餐廳(?!設備)|餐飲(?!設備)|食堂|小吃店|自助餐|美食街|(?:日[本式]|韓義|越式)料理/i, null, "餐飲", 0.72],
+  [/拉麵|麵[店屋]|火鍋|燒肉|牛排|豬排|串燒|[滷魯]肉飯|滷味|水餃|雞飯|蛋餅|肉粽|潤餅|胡椒餅|豆花|冰淇淋|^微風.*美食/, null, "餐飲", 0.72],
+  [/咖啡(?!機|器具|設備)|茶坊|茶屋|冷熱飲|RESTAURA|COFFEE(?!\s*(?:MACHINE|MAKER))|CAF[EÉ]|CAFF[EÈ]|KAFFE/i, null, "餐飲", 0.70],
+  [/IZAKAYA|RAVINTOLA|RAMEN|SHABU|BRUNC(?:H|$)|TOFU\s*H(?:OUSE|$)|BREAKFAST\s*HOU|^BAR\s*REVIV|GRILL(?!\s*(?:PAN|EQUIPMENT))/i, null, "餐飲", 0.70],
+  [/旅店|旅館|商旅|賓館|民宿|國際酒店|HOTEL|RYOKAN/i, null, "旅宿", 0.78],
+  [/旅行社/, null, "旅遊服務", 0.85],
+  [/自助加油|加油站|ECKER[OÖ]\s*LINE|^NORTHWESTERN\s*TRAILWA/i, null, "交通", 0.85],
+  [/^三創數位/, null, "3C 與電子產品", 0.80],
+  [/遠東百貨|新光三越|誠品(?:生活|松菸)|奧特萊斯|購物中心|LALAPORT|^ATT\s*4\s*FUN/i, null, "購物與日常", 0.86],
+  [/^WAL[- ]?MART|^FRED[- ]?MEYER|^H-E-B|^K-CITYMARKET|^COOP\s*PRIX|^REMA\s*1000|^MY\s*BASKET/i, null, "購物與日常", 0.90],
+  [/^R-KIOSK|^GINZA\s*SIX|^SHIBUYA\s*PARCO|KIDDY\s*LAND|SEIJO\s*ISHII|DUTY\s*FREE|農特產品/i, null, "購物與日常", 0.85],
+  [/博物館|國立科學工藝博物|^AMNH\s*NEW\s*YORK|SPACE\s*NEEDLE|BOEING\s*FUTURE\s*OF\s*FLIGH/i, null, "文化與活動", 0.88],
+];
+
 function detectMerchantAndPurpose(description,isForeign){
   const raw = normalizeText(description);
-  const upper = raw.toUpperCase();
-
-  // 剝除 HSBC 刷卡機終端代號前綴（例如 GPY7235 / GPY4593）
-  const clean = raw.replace(/^GPY\d{4,6}\s*/i, "").trim();
-  const cleanUpper = clean.toUpperCase();
-
-  if(upper.startsWith("國外交易手續費")){
+  if(raw.startsWith("國外交易手續費")){
     const after = raw.replace(/^國外交易手續費/i,"").trim();
     return { merchant: after || "海外交易手續費", purpose:"費用", confidence:0.98, isForeignFee:true };
   }
+  const clean = raw.replace(/^GPY(?:\d{4,6}\s*|(?=[A-Z\u3400-\u9fff]))/i,"")
+    .replace(/^(?:(?:街口電支|街口收銀|商線|綠界(?:科技)?|藍新)-|(?:SQ|TST|SUMUP|ZETTLE)\*)\s*/i,"").trim() || raw;
+  const parking = clean.match(/^(?:Pi[-\s]*)?([\u3400-\u9fff]{2,3}[縣市]停車費)/i);
+  if(parking) return { merchant:parking[1], purpose:"交通", confidence:0.95, isForeignFee:false };
 
-  const rules = [
-    // ── 旅宿 ──────────────────────────────────────────────────
-    [/AGODA/i,                         "Agoda",                    "旅宿",     0.96],
-    [/BOOKING/i,                       "Booking.com",              "旅宿",     0.96],
-    [/AIRBNB/i,                        "Airbnb",                   "旅宿",     0.96],
-    [/HOTEL/i,                         "旅館",                     "旅宿",     0.78],
-
-    // ── 航空 ──────────────────────────────────────────────────
-    [/JAL|JALAIRLINE|JALWELLNESS/i,    "日本航空 (JAL)",            "交通",     0.95],
-    [/FINNAIR/i,                       "Finnair",                  "交通",     0.95],
-    [/LUFTHANSA/i,                     "Lufthansa",                "交通",     0.95],
-    [/EUROWINGS/i,                     "Eurowings",                "交通",     0.95],
-    [/NORWEGIAN/i,                     "Norwegian Air",            "交通",     0.95],
-
-    // ── 陸路交通 ──────────────────────────────────────────────
-    [/高鐵|T EXPRESS|HSR/i,            "台灣高鐵",                 "交通",     0.92],
-    [/DBVERTRIEB|DEUTSCHE BAHN/i,      "Deutsche Bahn (DB)",       "交通",     0.93],
-    [/MTA\*|NYCTPAYG/i,                "MTA（紐約地鐵）",           "交通",     0.95],
-    [/HSLMOBII|HSLFI/i,                "HSL（赫爾辛基大眾運輸）",   "交通",     0.93],
-    [/LIME\*|^LIME /i,                 "Lime 電動滑板車",          "交通",     0.90],
-    [/微笑單車|YOUBIKE/i,               "YouBike 微笑單車",         "交通",     0.95],
-    [/台灣大車隊|55688/i,               "台灣大車隊",               "交通",     0.93],
-    [/UBR\*|UBER/i,                    "Uber",                     "交通",     0.86],
-
-    // ── 日本便利商店 ──────────────────────────────────────────
-    [/FAMILYMART|FAMILY MART/i,        "全家 FamilyMart",          "購物與日常", 0.95],
-    [/SEVEN.?ELEVEN|7.?ELEVEN|7-ELEV|SEVENELEV/i, "7-ELEVEN",   "購物與日常", 0.95],
-    [/LAWSON/i,                        "Lawson",                   "購物與日常", 0.95],
-
-    // ── 超市 ──────────────────────────────────────────────────
-    [/LIFECORPORATION|LIFE CORP/i,     "LIFE（日本超市）",          "購物與日常", 0.90],
-    [/EDEKA/i,                         "EDEKA",                    "購物與日常", 0.93],
-    [/LIDL/i,                          "LIDL",                     "購物與日常", 0.93],
-    [/KAUFLAND|KAUFL/i,                "Kaufland",                 "購物與日常", 0.92],
-    [/TRADERJOE|TRADER JOE/i,          "Trader Joe's",             "購物與日常", 0.92],
-    [/WHOLEFDS|WHOLE FOODS/i,          "Whole Foods",              "購物與日常", 0.92],
-    [/REWE/i,                          "REWE",                     "購物與日常", 0.92],
-    [/ROSSMANN/i,                      "Rossmann",                 "購物與日常", 0.92],
-    [/CARREFOUR|家樂福/i,              "家樂福",                   "購物與日常", 0.92],
-    [/PXMART|全聯/i,                   "全聯",                     "購物與日常", 0.92],
-    [/JR EAST|JREAST/i,                "JR East 購物中心",         "購物與日常", 0.88],
-
-    // ── 餐飲 ──────────────────────────────────────────────────
-    [/FOODPANDA|UBEREATS/i,            "外送平台",                 "餐飲",     0.90],
-    [/STARBUCKS|星巴克/i,              "星巴克",                   "餐飲",     0.92],
-    [/MCDONALDS|MCDONALD/i,           "McDonald's",               "餐飲",     0.95],
-    [/FIVEGUYS|FIVE GUYS/i,            "Five Guys",                "餐飲",     0.93],
-    [/KATZ/i,                          "Katz's Deli",              "餐飲",     0.88],
-    [/VAPIANO/i,                       "Vapiano",                  "餐飲",     0.92],
-    [/PORTACOFFEE|PORTA COFFEE/i,      "Porta Coffee",             "餐飲",     0.90],
-    [/風來坊/i,                        "風來坊",                   "餐飲",     0.90],
-    [/DIMSUM|DIM SUM/i,                "飲茶餐廳",                 "餐飲",     0.85],
-    [/RESTAURAN/i,                     "餐廳",                     "餐飲",     0.72],
-    [/COFFEE FELLOW|PUBLICCOFFEE|COFFEEFELLOW|COFFEEFEL|ELBGOLD/i, "咖啡廳", "餐飲", 0.88],
-    [/COFFEE|CAFFE/i,                  "咖啡廳",                   "餐飲",     0.68],
-
-    // ── 文化與活動 ────────────────────────────────────────────
-    [/KKTIX|影城|CINEMA/i,             "票券/活動",                "文化與活動", 0.88],
-    [/TECHNOSEUM|MUSEUM|MUSEUM.SHOP/i, "博物館/展館",              "文化與活動", 0.84],
-    [/STATUEOFLIBERTY|STATUE OF LIB/i, "自由女神像",               "文化與活動", 0.93],
-    [/STATUECRUISE|STATUE CRUISE/i,    "自由女神像渡輪",           "文化與活動", 0.93],
-    [/NATIONALARCH|NATIONAL ARCH/i,    "美國國家檔案館",           "文化與活動", 0.88],
-    [/GETYOURGUIDE/i,                  "GetYourGuide 導覽活動",    "文化與活動", 0.92],
-    [/TOURIST.?INFO/i,                 "旅遊諮詢中心",             "文化與活動", 0.82],
-    [/WINTERTRAUM/i,                   "冬季市集",                 "文化與活動", 0.88],
-    [/MINERALB/i,                      "溫泉/礦泉浴",              "文化與活動", 0.82],
-    [/TEMPPELIAUKIO|TEMPPELI/i,        "岩石教堂（赫爾辛基）",      "文化與活動", 0.90],
-
-    // ── 訂閱與服務 ────────────────────────────────────────────
-    [/NETFLIX|SPOTIFY|YOUTUBE/i,       "數位訂閱",                 "訂閱與服務", 0.92],
-    [/OPENAI|CHATGPT/i,                "OpenAI ChatGPT",           "訂閱與服務", 0.97],
-    [/FLIGHTRADAR/i,                   "Flightradar24",            "訂閱與服務", 0.93],
-    [/myfone|MYFONE/i,                 "myfone 電信",              "訂閱與服務", 0.92],
-    [/VODAFONE|VESTA\*VODAFONE/i,      "Vodafone 電信",            "訂閱與服務", 0.90],
-    [/FACEBK|FACEBOOK/i,               "Facebook 廣告",            "訂閱與服務", 0.88],
-
-    // ── 保險與金融 ────────────────────────────────────────────
-    [/CATHAY LIFE|CATHAYLIFE/i,        "國泰人壽",                 "保險與金融", 0.95],
-    [/INS|保險/i,                      "保險",                     "保險與金融", 0.72],
-
-    // ── 繳款/退款 ─────────────────────────────────────────────
-    [/繳款|轉帳/i,                     "繳款/轉帳",                "繳款/退款", 0.98],
-  ];
-
-  for(const [re, merchant, purpose, confidence] of rules){
-    if(re.test(clean) || re.test(cleanUpper)){
-      return { merchant, purpose, confidence, isForeignFee:false };
+  for(const [re, merchant, purpose, confidence] of merchantRules){
+    if(re.test(clean)){
+      return { merchant:merchant ?? clean, purpose, confidence, isForeignFee:false };
     }
   }
 
-  // fallback：用去掉 GPY 前綴後的文字當店家名稱，可讀性更高
   if(isForeign){
     return { merchant: clean || "（未知海外店家）", purpose:"其他", confidence:0.45, isForeignFee:false };
   }
@@ -520,7 +587,7 @@ const purposeColors = {
   "交通":"#72cfc1", "旅宿":"#85adf2", "餐飲":"#e6ad76", "購物與日常":"#a9c983",
   "文化與活動":"#bd9edb", "訂閱與服務":"#e19cb2", "保險與金融":"#dfc66d",
   "費用":"#9daaba", "繳款/退款":"#82b8ca", "其他":"#8193b4",
-  "刷卡回饋":"#b6d8aa"
+  "3C 與電子產品":"#e58566", "旅遊服務":"#71b6df", "刷卡回饋":"#b6d8aa"
 };
 const gridAxis = {gridcolor:"#2c394a", zerolinecolor:"#344357", automargin:true};
 
@@ -705,7 +772,7 @@ function updateAll(page = 0){
   document.getElementById("btnClear").hidden = empty;
   const rows = empty ? [] : filteredRows();
   const spend = rows.filter(r=>r.ntdAmount>0);
-  const purchases = spend.filter(r=>!r.isForeignFee);
+  const purchases = spend.filter(r=>!r.isForeignFee && r.purpose !== "費用");
   if(empty){
     detailPage = 0;
     for(const id of ["kpis","reviewBox","tbody","tableHint"]) document.getElementById(id).replaceChildren();
