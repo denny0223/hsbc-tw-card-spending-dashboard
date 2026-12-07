@@ -3,217 +3,208 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>信用卡消費紀錄分析儀表板</title>
-  <script src="https://cdn.plot.ly/plotly-2.30.0.min.js"></script>
+  <title>信用卡消費總覽</title>
+  <script id="chartLibrary" async src="https://cdn.plot.ly/plotly-2.30.0.min.js" integrity="sha384-H7GB7Kme/VbPI/0S4LNq7OixFNVRgRGE8kyqTntBuiXle1KBm8KWLQh/Ah6bXCYW" crossorigin="anonymous"></script>
   <style>
     :root{
-      --bg:#0b1020;
-      --panel:#121a2b;
-      --text:#ebf1ff;
-      --muted:#aab6d2;
-      --border:rgba(255,255,255,.10);
-      --accent:#7aa2ff;
-      --good:#6ee7b7;
-      --warn:#fbbf24;
-      --bad:#fb7185;
+      color-scheme:dark;
+      --bg:#0d1522;
+      --panel:#152030;
+      --text:#f1f5fb;
+      --muted:#b0bfd1;
+      --border:#344357;
+      --accent:#8ce3d4;
     }
-    html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
-    .wrap{max-width:1240px;margin:0 auto;padding:18px 16px 30px}
-    h1{margin:0;font-size:24px}
-    .sub{margin-top:6px;color:var(--muted);font-size:13px;line-height:1.55}
-    .row{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}
-    @media(min-width:980px){.row.two{grid-template-columns:420px 1fr}.row.grid2{grid-template-columns:1fr 1fr}.row.grid3{grid-template-columns:1fr 1fr 1fr}}
-    .card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));border:1px solid var(--border);border-radius:18px;padding:14px;box-shadow:0 12px 28px rgba(0,0,0,.25)}
-    .card h2{margin:0 0 10px 0;font-size:14px;color:var(--muted)}
-    .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .controls .full{grid-column:1/-1}
-    label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
-    select,input[type="text"],input[type="file"]{
-      width:100%;box-sizing:border-box;background:rgba(255,255,255,.05);border:1px solid var(--border);
-      color:var(--text);border-radius:12px;padding:10px 11px;outline:none
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.5 system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+    .wrap{max-width:1256px;margin:auto;padding:clamp(16px,3vw,36px) 16px 40px}
+    h1,h2,p{margin:0}
+    h1{font-size:clamp(1.7rem,3vw,2.4rem);line-height:1.25}
+    h2{font-size:1.05rem}
+    .hero,.section-head,.drop,.btns,.checks,.pager{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .hero,.section-head,.drop,.pager{justify-content:space-between}
+    .hero{margin-bottom:18px}
+    .hero p,.hint,.drop p,.kpi .hint{color:var(--muted);font-size:.85rem}
+    .hero p,.drop p{margin-top:4px}
+    .row{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}
+    @media(min-width:880px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    .card{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:clamp(14px,2vw,22px)}
+    .card h2{margin-bottom:10px}
+    .section-head{margin-bottom:12px}
+    .section-head h2,.drop h2{margin:0}
+    .drop{border-style:dashed}
+    .drop.drag{border-color:var(--accent);background:#19383b}
+    .drop details{font-size:.82rem;color:var(--muted);margin-top:6px}
+    .drop summary{cursor:pointer;width:fit-content}
+    .drop code{color:var(--text)}
+    .wrap:has(#dashboard[hidden]){max-width:780px;padding-top:clamp(32px,13vh,120px)}
+    .wrap:has(#dashboard[hidden]) .drop{padding:clamp(20px,4vw,40px);justify-content:flex-start;gap:20px}
+    #loadStatus{flex-basis:100%;overflow-wrap:anywhere}
+    #loadStatus:empty{display:none}
+    .btns,.checks{gap:8px 14px}
+    button,.pickFile,select,input[type="search"]{font:inherit;font-size:.87rem;border:1px solid var(--border);border-radius:8px;color:var(--text);background:#101a29}
+    button,.pickFile{display:inline-block;padding:8px 13px;cursor:pointer;font-weight:600}
+    button:hover:enabled{border-color:var(--accent)}
+    button:disabled{opacity:.5;cursor:default}
+    .pickFile{position:relative;overflow:hidden;background:var(--accent);color:#122d2f;border-color:transparent}
+    .pickFile input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+    :focus-visible,.pickFile:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+    a{color:var(--accent);text-underline-offset:.2em}
+    .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+    @media(min-width:780px){.controls{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    .controls label,.checks label{color:var(--muted);font-size:.84rem}
+    select,input[type="search"]{display:block;width:100%;min-width:0;margin-top:4px;padding:8px}
+    .checks{margin-top:12px}
+    .checks label{display:flex;align-items:center;min-height:28px;gap:6px;cursor:pointer}
+    input[type="checkbox"]{accent-color:var(--accent)}
+    .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    @media(min-width:780px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    .kpi{background:#101a29;border-radius:9px;padding:12px 14px}
+    .kpi:first-child{background:#19383b}
+    .kpi:first-child .val{color:var(--accent)}
+    .kpi .name{color:var(--muted);font-size:.85rem}
+    .kpi .val{font-size:clamp(1.15rem,2vw,1.6rem);font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    .kpi .hint{font-size:.75rem;margin-top:4px}
+    @media(min-width:1100px){
+      .overview{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+      .overview .controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .summary-card{display:flex;flex-direction:column}
+      .summary-card .kpis{flex:1;gap:8px}
+      .kpi{display:flex;flex-direction:column;justify-content:center;padding:12px 10px}
     }
-    .inline{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-    .btns{display:flex;gap:8px;flex-wrap:wrap}
-    button{
-      background:rgba(122,162,255,.16);border:1px solid rgba(122,162,255,.35);color:var(--text);
-      border-radius:12px;padding:9px 11px;cursor:pointer;font-weight:700;font-size:12px
-    }
-    button.secondary{background:rgba(255,255,255,.05);border:1px solid var(--border)}
-    button:hover{background:rgba(122,162,255,.24)}
-    .pill{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted);font-size:11px}
-    .pill.good{border-color:rgba(110,231,183,.35);color:var(--good)}
-    .pill.warn{border-color:rgba(251,191,36,.35);color:var(--warn)}
-    .pill.bad{border-color:rgba(251,113,133,.35);color:var(--bad)}
-    .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    @media(min-width:980px){.kpis{grid-template-columns:repeat(4,1fr)}}
-    .kpi{background:rgba(0,0,0,.16);border:1px solid var(--border);border-radius:14px;padding:12px}
-    .kpi .name{font-size:12px;color:var(--muted);margin-bottom:6px}
-    .kpi .val{font-size:19px;font-weight:900}
-    .kpi .hint{margin-top:5px;font-size:11px;color:var(--muted);line-height:1.35}
-    .chart{height:340px}
-    .chart.tall{height:420px}
-    .hint{color:var(--muted);font-size:12px;line-height:1.45}
-    .empty{padding:14px;border:1px dashed var(--border);border-radius:14px;color:var(--muted);font-size:13px;line-height:1.55}
-    .tableWrap{overflow:auto;max-height:520px;border:1px solid var(--border);border-radius:14px}
-    table{width:100%;border-collapse:collapse;font-size:12px;background:rgba(0,0,0,.12)}
-    th,td{padding:10px 10px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top;white-space:nowrap}
-    th{position:sticky;top:0;background:rgba(15,22,38,.96);z-index:2;color:var(--muted);text-align:left}
-    td.muted{color:var(--muted)}
-    .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
-    .list{margin:0;padding-left:18px;color:var(--muted);font-size:12px;line-height:1.7}
-    .drop{
-      border:1px dashed rgba(255,255,255,.22);border-radius:16px;padding:12px;background:rgba(255,255,255,.03)
-    }
-    .drop.drag{border-color:rgba(122,162,255,.4);background:rgba(122,162,255,.08)}
-    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+    .chart{height:320px;min-width:0}
+    .chart.tall{height:400px}
+    .chart:has(.empty){height:auto}
+    .empty{color:var(--muted);padding:12px 0;font-size:.9rem}
+    .tableWrap{overflow:auto;max-height:min(520px,75vh);border:1px solid var(--border);border-radius:9px}
+    table{width:100%;border-collapse:separate;border-spacing:0;font-size:.85rem}
+    th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;white-space:nowrap}
+    th{position:sticky;top:0;z-index:1;background:#1c2a3c;color:var(--muted);font-weight:600}
+    .ledger td:first-child,.ledger th:first-child{position:sticky;left:0;background:var(--panel);border-right:1px solid var(--border)}
+    .ledger th:first-child{z-index:2;background:#1c2a3c}
+    .amount{text-align:right;font-variant-numeric:tabular-nums}
+    .detail{display:block;color:var(--muted);font-size:.77rem}
+    .description,.merchant{white-space:normal;overflow-wrap:anywhere;min-width:9em;max-width:26em}
+    .pager{margin-top:10px}
+    .review-table{max-height:320px;margin-top:8px}
+    #chartNotice{margin-top:14px}
   </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="hero">
+<main class="wrap">
+  <header class="hero">
     <div>
-      <h1>信用卡消費紀錄分析儀表板</h1>
-      <div class="sub">
-        純前端靜態頁面，適合公開部署；<b>沒有內嵌任何真實交易資料</b>。<br/>
-        可一次上傳多個月份 JSON，彙整分析支出、用途、海外/國內、店家與時間軸。<br/>
-        支援的原始格式：<span class="pill">[ ... ]</span>、<span class="pill">{ "payload": [ ... ] }</span> 或 <span class="pill">{ "transactions": [ ... ] }</span>，每筆至少含 <span class="mono">txnDate / description / ntdAmount</span>。
-      </div>
+      <h1>信用卡消費總覽</h1>
+      <p>滙豐信用卡交易紀錄只在這個分頁處理，重新整理後即可清除。</p>
+    </div>
+    <a id="detailsLink" href="#transactions" hidden>查看交易明細 ↓</a>
+  </header>
+
+  <section class="card drop" id="dropZone">
+    <div>
+      <h2>匯入交易紀錄</h2>
+      <p id="importHint">可多選或拖入 JSON 檔案。再次匯入會取代目前資料。</p>
+      <details><summary>支援的 JSON 格式</summary><p>交易陣列可放在最外層、<code>payload</code> 或 <code>transactions</code>。每筆需有交易日（<code>txnDate</code>）、描述（<code>description</code>）和新臺幣金額（<code>ntdAmount</code>）。</p></details>
     </div>
     <div class="btns">
-      <button id="btnDemo">載入內建 Demo</button>
-      <button id="btnClear" class="secondary">清空資料</button>
-      <button id="btnDownloadCsv" class="secondary">下載目前視圖 CSV</button>
+      <label class="pickFile" for="fileInput">選取 JSON 檔案<input id="fileInput" type="file" accept=".json,application/json" multiple aria-describedby="importHint"></label>
+      <button id="btnDemo" type="button">載入示範資料</button>
+      <button id="btnClear" type="button" hidden>清空資料</button>
     </div>
-  </div>
+    <p id="loadStatus" role="status"></p>
+  </section>
 
-  <div class="row two">
-    <div class="card">
-      <h2>資料匯入與篩選</h2>
-      <div id="dropZone" class="drop">
-        <b>拖曳多個 JSON 檔案到這裡</b>，或使用下方檔案選擇器。<br/>
-        <span class="hint">可多選或拖入 JSON 檔案。再次匯入會取代目前資料。</span>
+  <div id="dashboard" hidden>
+    <div class="row overview">
+      <section class="card summary-card">
+        <div class="section-head"><h2>消費摘要</h2><span class="hint">金額單位為新臺幣</span></div>
+        <div class="kpis" id="kpis"></div>
+      </section>
+
+      <form class="card" id="filters">
+        <div class="section-head"><h2>篩選交易</h2><button type="button" id="btnReset">重設篩選</button></div>
+        <div class="controls">
+          <label for="sourceFilter">來源檔案<select id="sourceFilter"></select></label>
+          <label for="monthFilter">交易月份<select id="monthFilter"></select></label>
+          <label for="geoFilter">交易地區
+            <select id="geoFilter">
+              <option value="all">全部地區</option>
+              <option value="domestic">國內</option>
+              <option value="foreign">海外（含手續費）</option>
+              <optgroup id="countryOptions" label="海外消費國家／地區"></optgroup>
+            </select>
+          </label>
+          <label for="scopeFilter">交易類型
+            <select id="scopeFilter">
+              <option value="spend">僅支出</option>
+              <option value="all">全部交易</option>
+              <option>繳款</option><option>刷卡回饋</option><option>退款與其他折抵</option>
+            </select>
+          </label>
+          <label for="purposeFilter">用途<select id="purposeFilter"></select></label>
+          <label for="merchantFilter">店家<select id="merchantFilter"></select></label>
+          <label for="confidenceFilter">分類信心
+            <select id="confidenceFilter">
+              <option value="all">全部分類</option>
+              <option value="review">僅待核對支出</option>
+              <option value="high">隱藏低信心分類</option>
+            </select>
+          </label>
+          <label for="searchBox">關鍵字<input id="searchBox" type="search" placeholder="店家、用途或原始描述"></label>
+        </div>
+        <div class="checks"><label for="includeFee"><input id="includeFee" type="checkbox" checked> 計入海外交易手續費</label></div>
+      </form>
+    </div>
+
+    <p id="chartNotice" class="hint" hidden>圖表套件尚未載入。仍可篩選交易、核對明細與下載 CSV。</p>
+    <div id="charts">
+      <div class="row grid2">
+        <section class="card"><h2>每月支出</h2><div id="chartMonth" class="chart"></div><p class="hint">依交易日歸月。點選長條可篩選當月交易。</p></section>
+        <section class="card"><h2>支出用途</h2><div id="chartPurpose" class="chart"></div></section>
       </div>
-      <div style="margin-top:10px">
-        <input id="fileInput" type="file" accept=".json" multiple />
+      <div class="row grid2">
+        <section class="card"><h2>海外消費國家／地區</h2><div id="chartCountry" class="chart"></div><p class="hint">依交易紀錄的國別統計，海外手續費另計。</p></section>
+        <section class="card"><h2>支出最高的 15 家店家</h2><div id="chartMerchant" class="chart"></div></section>
       </div>
-
-      <div class="controls" style="margin-top:12px">
-        <div>
-          <label>月份</label>
-          <select id="monthFilter"><option value="all">全部月份</option></select>
-        </div>
-        <div>
-          <label>地理</label>
-          <select id="geoFilter">
-            <option value="all">全部</option>
-            <option value="foreign">只看海外（含海外手續費）</option>
-            <option value="domestic">只看國內</option>
-          </select>
-        </div>
-        <div>
-          <label>視圖</label>
-          <select id="scopeFilter">
-            <option value="spend">只看支出（ntdAmount > 0）</option>
-            <option value="all">含繳款/退款</option>
-          </select>
-        </div>
-        <div>
-          <label>關鍵字搜尋</label>
-          <input id="searchBox" type="text" placeholder="店家 / 用途 / 原始描述" />
-        </div>
-        <div class="full inline">
-          <label style="margin:0"><input id="includeFee" type="checkbox" checked /> 含海外交易手續費</label>
-          <label style="margin:0"><input id="showLowConfidence" type="checkbox" checked /> 顯示低信心店家解析</label>
-        </div>
+      <div class="row">
+        <section class="card"><h2>每日支出與用途</h2><div id="chartTimeline" class="chart tall"></div></section>
+        <section class="card"><h2>各用途的主要店家</h2><div id="chartTreemap" class="chart tall"></div><p class="hint">每種用途顯示消費金額最高的 18 家店家。</p></section>
       </div>
-
-      <div style="margin-top:10px" class="hint" id="loadStatus" role="status">尚未載入資料。可先用右上角「載入內建 Demo」體驗功能。</div>
     </div>
 
-    <div class="card">
-      <h2>摘要</h2>
-      <div class="kpis" id="kpis"></div>
-      <div class="hint" id="activeFilters" style="margin-top:10px"></div>
+    <div class="row">
+      <section class="card">
+        <div class="section-head"><h2 id="reviewTitle">待核對支出</h2><button id="btnReview" type="button">查看全部待核對明細</button></div>
+        <div id="reviewBox"></div>
+      </section>
+      <section class="card">
+        <div class="section-head"><h2 id="transactions" tabindex="-1">交易明細</h2><button id="btnDownloadCsv" type="button">匯出篩選結果 CSV</button></div>
+        <div class="tableWrap" tabindex="0" role="region" aria-labelledby="transactions">
+          <table class="ledger" aria-labelledby="transactions">
+            <thead><tr>
+              <th scope="col">交易日<span class="detail">入帳日</span></th><th scope="col" class="amount">新臺幣金額<span class="detail">原幣金額</span></th>
+              <th scope="col">店家／用途</th><th scope="col">交易類別</th><th scope="col">原始描述</th><th scope="col">來源檔案</th>
+            </tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <p class="hint" id="tableHint"></p>
+          <div class="btns" id="pageButtons"><button id="prevPage" type="button">上一頁</button><button id="nextPage" type="button">下一頁</button></div>
+        </div>
+      </section>
     </div>
   </div>
-
-  <div class="row grid2">
-    <div class="card">
-      <h2>用途分布</h2>
-      <div id="chartPurpose" class="chart"></div>
-      <div class="hint">點扇形可鎖定某用途，例如交通、旅宿、餐飲。</div>
-    </div>
-    <div class="card">
-      <h2>月份支出總覽</h2>
-      <div id="chartMonth" class="chart"></div>
-      <div class="hint">用來比較各月總支出；點月份柱狀也可直接切月份。</div>
-    </div>
-  </div>
-
-  <div class="row grid2">
-    <div class="card">
-      <h2>海外：國家/地區分布</h2>
-      <div id="chartCountry" class="chart"></div>
-      <div class="hint">點某個國家可看該國支出與店家。</div>
-    </div>
-    <div class="card">
-      <h2>主要店家（Top 15）</h2>
-      <div id="chartMerchant" class="chart"></div>
-      <div class="hint">點某店家可把整個畫面聚焦到該商戶。</div>
-    </div>
-  </div>
-
-  <div class="row">
-    <div class="card">
-      <h2>時間軸：每天花費（依用途堆疊）</h2>
-      <div id="chartTimeline" class="chart tall"></div>
-      <div class="hint">適合對照旅程或大型消費事件，觀察哪幾天主要在花旅宿/交通/購物。</div>
-    </div>
-  </div>
-
-  <div class="row grid2">
-    <div class="card">
-      <h2>用途 → 店家（Treemap）</h2>
-      <div id="chartTreemap" class="chart tall"></div>
-    </div>
-    <div class="card">
-      <h2>需要人工對照的交易</h2>
-      <div id="reviewBox" class="empty">目前沒有資料。</div>
-    </div>
-  </div>
-
-  <div class="row">
-    <div class="card">
-      <h2>明細表</h2>
-      <div class="tableWrap">
-        <table>
-          <thead>
-            <tr>
-              <th>交易日</th>
-              <th>月份</th>
-              <th>金額(TWD)</th>
-              <th>用途</th>
-              <th>店家</th>
-              <th>海外</th>
-              <th>國家</th>
-              <th>解析信心</th>
-              <th class="muted">原始描述</th>
-            </tr>
-          </thead>
-          <tbody id="tbody"></tbody>
-        </table>
-      </div>
-      <div class="hint" id="tableHint" style="margin-top:8px"></div>
-    </div>
-  </div>
-</div>
+</main>
 
 <script>
 const DEMO_TRANSACTIONS = [{"txnDate": "2026-01-03", "postingDate": "2026-01-04", "description": "AGODA.COM INTERNET SG", "isForeignTxn": true, "txnLoc": "SGP", "amtCy": "TWD", "amount": 18600, "ntdAmount": 18600}, {"txnDate": "2026-01-03", "postingDate": "2026-01-04", "description": "國外交易手續費AGODA.COM INTERNET SG", "isForeignTxn": false, "txnLoc": "", "amtCy": "TWD", "amount": 279, "ntdAmount": 279}, {"txnDate": "2026-01-05", "postingDate": "2026-01-06", "description": "JALAIRLINE TAIPEI", "isForeignTxn": true, "txnLoc": "JPN", "amtCy": "TWD", "amount": 12500, "ntdAmount": 12500}, {"txnDate": "2026-01-05", "postingDate": "2026-01-06", "description": "國外交易手續費JALAIRLINE TAIPEI", "isForeignTxn": false, "txnLoc": "", "amtCy": "TWD", "amount": 188, "ntdAmount": 188}, {"txnDate": "2026-01-08", "postingDate": "2026-01-08", "description": "高鐵T EXPRESS", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 1490, "ntdAmount": 1490}, {"txnDate": "2026-01-09", "postingDate": "2026-01-09", "description": "UBER *TRIP", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 265, "ntdAmount": 265}, {"txnDate": "2026-01-10", "postingDate": "2026-01-10", "description": "FOODPANDA*ORDER", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 328, "ntdAmount": 328}, {"txnDate": "2026-01-12", "postingDate": "2026-01-12", "description": "NETFLIX.COM", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 390, "ntdAmount": 390}, {"txnDate": "2026-01-14", "postingDate": "2026-01-14", "description": "KKTIX TICKET", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 1800, "ntdAmount": 1800}, {"txnDate": "2026-01-15", "postingDate": "2026-01-16", "description": "OPENAI*CHATGPT", "isForeignTxn": true, "txnLoc": "USA", "amtCy": "USD", "amount": 20, "ntdAmount": 650}, {"txnDate": "2026-01-15", "postingDate": "2026-01-16", "description": "國外交易手續費OPENAI*CHATGPT", "isForeignTxn": false, "txnLoc": "", "amtCy": "TWD", "amount": 10, "ntdAmount": 10}, {"txnDate": "2026-01-18", "postingDate": "2026-01-18", "description": "全聯PXMART", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 945, "ntdAmount": 945}, {"txnDate": "2026-01-20", "postingDate": "2026-01-21", "description": "他行提款機繳款(轉帳)", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": -25000, "ntdAmount": -25000}, {"txnDate": "2026-02-02", "postingDate": "2026-02-03", "description": "DBVertriebGmbH", "isForeignTxn": true, "txnLoc": "DEU", "amtCy": "EUR", "amount": 44.5, "ntdAmount": 1600}, {"txnDate": "2026-02-02", "postingDate": "2026-02-03", "description": "國外交易手續費DBVertriebGmbH", "isForeignTxn": false, "txnLoc": "", "amtCy": "TWD", "amount": 24, "ntdAmount": 24}, {"txnDate": "2026-02-03", "postingDate": "2026-02-04", "description": "REWE Berlin", "isForeignTxn": true, "txnLoc": "DEU", "amtCy": "EUR", "amount": 18.6, "ntdAmount": 670}, {"txnDate": "2026-02-03", "postingDate": "2026-02-04", "description": "Rossmann 3344", "isForeignTxn": true, "txnLoc": "DEU", "amtCy": "EUR", "amount": 11.1, "ntdAmount": 400}, {"txnDate": "2026-02-04", "postingDate": "2026-02-05", "description": "TECHNOSEUM Mannheim", "isForeignTxn": true, "txnLoc": "DEU", "amtCy": "EUR", "amount": 88.9, "ntdAmount": 3200}, {"txnDate": "2026-02-04", "postingDate": "2026-02-05", "description": "國外交易手續費TECHNOSEUM Mannheim", "isForeignTxn": false, "txnLoc": "", "amtCy": "TWD", "amount": 48, "ntdAmount": 48}, {"txnDate": "2026-02-07", "postingDate": "2026-02-07", "description": "JR EAST SHOPPING", "isForeignTxn": true, "txnLoc": "JPN", "amtCy": "JPY", "amount": 23000, "ntdAmount": 4700}, {"txnDate": "2026-02-07", "postingDate": "2026-02-07", "description": "國外交易手續費JR EAST SHOPPING", "isForeignTxn": false, "txnLoc": "", "amtCy": "TWD", "amount": 71, "ntdAmount": 71}, {"txnDate": "2026-02-10", "postingDate": "2026-02-10", "description": "星巴克台北時代", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 185, "ntdAmount": 185}, {"txnDate": "2026-02-11", "postingDate": "2026-02-11", "description": "家樂福 Carrefour", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 1220, "ntdAmount": 1220}, {"txnDate": "2026-02-13", "postingDate": "2026-02-13", "description": "台灣大車隊55688", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 340, "ntdAmount": 340}, {"txnDate": "2026-02-16", "postingDate": "2026-02-17", "description": "CATHAY LIFE INS", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 2980, "ntdAmount": 2980}, {"txnDate": "2026-02-20", "postingDate": "2026-02-20", "description": "他行提款機繳款(轉帳)", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": -18000, "ntdAmount": -18000}];
 
 let DATA = [];
 let importVersion = 0;
-const clicked = { purpose:null, month:null, country:null, merchant:null };
+let detailPage = 0;
+const PAGE_SIZE = 100;
 
 function fmtTwd(n){
   if(n===null || n===undefined || !isFinite(n)) return "-";
@@ -427,10 +418,22 @@ async function loadFiles(files){
   replaceData(all, `已匯入 ${files.length} 份檔案`);
 }
 
+function fillFilter(id, key, label){
+  const values = unique(DATA.map(r=>r[key]).filter(Boolean)).sort((a,b)=>a.localeCompare(b,"zh-Hant-TW"));
+  const select = document.getElementById(id);
+  select.replaceChildren(new Option(label,"",true,true), ...values.map(v=>new Option(v,v)));
+}
+
 function replaceData(rows, status){
   DATA = rows.sort((a,b)=>b.txnDate.localeCompare(a.txnDate) || b.ntdAmount-a.ntdAmount);
-  resetClicked();
-  refreshMonthOptions();
+  const selects = [
+    ["sourceFilter","source","全部來源"], ["monthFilter","month","全部月份"],
+    ["purposeFilter","purpose","全部用途"], ["merchantFilter","merchant","全部店家"]
+  ];
+  for(const [id,key,label] of selects) fillFilter(id,key,label);
+  const countries = unique(DATA.filter(r=>r.isForeignTxn && !r.isForeignFee && r.txnLoc).map(r=>r.txnLoc)).sort();
+  document.getElementById("countryOptions").replaceChildren(...countries.map(v=>new Option(v,v)));
+  document.getElementById("filters").reset();
   if(DATA.length){
     status += `，共 ${fmtTwd(DATA.length)} 筆。交易期間 ${DATA.at(-1).txnDate} 至 ${DATA[0].txnDate}。`;
   }
@@ -448,336 +451,232 @@ function clearData(){
   replaceData([], "已清空交易紀錄。");
 }
 
-function refreshMonthOptions(){
-  const el = document.getElementById("monthFilter");
-  const current = el.value;
-  const months = unique(DATA.map(x=>x.month).filter(Boolean)).sort();
-  el.innerHTML = '<option value="all">全部月份</option>' + months.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
-  if(months.includes(current)) el.value = current;
-  else el.value = "all";
+function matchesRegion(r, region){
+  if(region === "all") return true;
+  if(region === "foreign") return r.isForeignTxn || r.isForeignFee;
+  if(region === "domestic") return !r.isForeignTxn && !r.isForeignFee;
+  return r.isForeignTxn && !r.isForeignFee && r.txnLoc === region;
 }
 
 function filteredRows(){
-  const monthFilter = document.getElementById("monthFilter").value;
-  const geoFilter = document.getElementById("geoFilter").value;
-  const scope = document.getElementById("scopeFilter").value;
-  const q = document.getElementById("searchBox").value.toLowerCase().trim();
-  const includeFee = document.getElementById("includeFee").checked;
-  const showLowConfidence = document.getElementById("showLowConfidence").checked;
-
+  const filters = document.getElementById("filters").elements;
+  const source = filters.sourceFilter.value;
+  const month = filters.monthFilter.value;
+  const geo = filters.geoFilter.value;
+  const scope = filters.scopeFilter.value;
+  const purpose = filters.purposeFilter.value;
+  const merchant = filters.merchantFilter.value;
+  const confidence = filters.confidenceFilter.value;
+  const q = normalizeText(filters.searchBox.value).toLowerCase();
+  const includeFee = filters.includeFee.checked;
   return DATA.filter(r => {
-    if(monthFilter !== "all" && r.month !== monthFilter) return false;
-    if(scope === "spend" && !(r.ntdAmount > 0)) return false;
-    if(!includeFee && r.isForeignFee) return false;
-    if(!showLowConfidence && r.confidence < 0.75) return false;
-
-    if(geoFilter === "foreign"){
-      if(!(r.isForeignTxn || r.isForeignFee)) return false;
-    }else if(geoFilter === "domestic"){
-      if(r.isForeignTxn || r.isForeignFee) return false;
-    }
-
-    if(clicked.month && r.month !== clicked.month) return false;
-    if(clicked.purpose && r.purpose !== clicked.purpose) return false;
-    if(clicked.country && !r.isForeignFee && r.txnLoc !== clicked.country) return false;
-    if(clicked.merchant && r.merchant !== clicked.merchant) return false;
-
-    if(q){
-      const hay = `${r.merchant} ${r.purpose} ${r.description}`.toLowerCase();
-      if(!hay.includes(q)) return false;
-    }
-    return true;
+    if((source && r.source !== source) || (month && r.month !== month)) return false;
+    if((purpose && r.purpose !== purpose) || (merchant && r.merchant !== merchant)) return false;
+    if(scope === "spend" && r.ntdAmount <= 0) return false;
+    if(scope !== "spend" && scope !== "all" && r.creditType !== scope) return false;
+    if((!includeFee && r.isForeignFee) || !matchesRegion(r,geo)) return false;
+    if(confidence === "review" && !r.needsReview) return false;
+    if(confidence === "high" && r.confidence < 0.75) return false;
+    return !q || normalizeText(`${r.merchant} ${r.purpose} ${r.description}`).toLowerCase().includes(q);
   });
 }
 
-function sum(rows, pred){
-  return rows.filter(pred || (()=>true)).reduce((a,b)=> a + (Number(b.ntdAmount)||0), 0);
-}
+function sum(rows){ return rows.reduce((total,r)=>total+r.ntdAmount,0); }
+
 function groupSum(rows, keyFn){
   const map = new Map();
   for(const r of rows){
-    const k = keyFn(r);
-    map.set(k, (map.get(k)||0) + (Number(r.ntdAmount)||0));
+    const key = keyFn(r);
+    map.set(key,(map.get(key)||0)+r.ntdAmount);
   }
   return map;
 }
 
-function resetClicked(){
-  clicked.purpose = null;
-  clicked.month = null;
-  clicked.country = null;
-  clicked.merchant = null;
-}
-
-function renderKpis(rows){
-  const spend = rows.filter(x=>x.ntdAmount > 0);
-  const pay = rows.filter(x=>x.ntdAmount < 0);
-  const foreign = spend.filter(x=>x.isForeignTxn);
-  const fee = spend.filter(x=>x.isForeignFee);
-  const domestic = spend.filter(x=>!x.isForeignTxn && !x.isForeignFee);
-  const uniqueMerchants = unique(spend.map(x=>x.merchant)).length;
-
-  const daily = groupSum(spend, r => r.txnDate || "（無日期）");
-  let dailyTotal = 0; for(const v of daily.values()) dailyTotal += v;
-  const avgDaily = daily.size ? dailyTotal / daily.size : 0;
-  const feeRate = foreign.length ? (sum(fee) / Math.max(sum(foreign),1)) : 0;
-
+function renderKpis(rows, spend, purchases){
+  const overseas = spend.filter(r=>r.isForeignTxn && !r.isForeignFee);
+  const foreign = sum(overseas);
+  const domestic = spend.filter(r=>!r.isForeignTxn && !r.isForeignFee);
+  const fees = sum(spend.filter(r=>r.isForeignFee));
+  const credits = rows.filter(r=>r.ntdAmount<0);
+  const includesCredits = document.getElementById("scopeFilter").value !== "spend";
+  const days = unique(spend.map(r=>r.txnDate)).length;
   const cards = [
-    ["目前筆數", rows.length.toLocaleString("zh-Hant-TW"), "依目前篩選與點選狀態"],
-    ["支出合計", fmtTwd(sum(spend)), "只加總 ntdAmount > 0"],
-    ["國內支出", fmtTwd(sum(domestic)), "排除海外與海外手續費"],
-    ["海外支出", fmtTwd(sum(foreign)), "isForeignTxn = true"],
-    ["海外手續費", fmtTwd(sum(fee)), `約 ${(feeRate*100).toFixed(2)}%`],
-    ["繳款/退款", fmtTwd(sum(pay)), "只在『含繳款/退款』視圖看到"],
-    ["獨立店家數", uniqueMerchants.toLocaleString("zh-Hant-TW"), "以解析後店家計"],
-    ["平均每日支出", fmtTwd(avgDaily), "以有支出的日期計算"]
+    ["支出合計",fmtTwd(sum(spend)),"正額交易加總，退款另列"],
+    ["國內支出",fmtTwd(sum(domestic)),`${fmtTwd(domestic.length)} 筆交易`],
+    ["海外消費",fmtTwd(foreign),`${fmtTwd(overseas.length)} 筆消費，手續費另計`],
+    ["海外手續費",fmtTwd(fees),fees && foreign ? `占海外消費 ${(100*fees/foreign).toFixed(2)}%` : "依手續費明細加總"],
+    ["篩選筆數",fmtTwd(rows.length),`全部 ${fmtTwd(DATA.length)} 筆紀錄`],
+    ["消費店家數",fmtTwd(unique(purchases.map(r=>r.merchant)).length),"依辨識出的店家名稱統計"],
+    ["平均每日支出",days ? fmtTwd(sum(spend)/days) : "—",`以有支出的 ${fmtTwd(days)} 天計算`],
+    ["繳款與折抵",includesCredits ? fmtTwd(sum(credits)) : "—",includesCredits ? `繳款、回饋與其他折抵共 ${credits.length} 筆` : "選「全部交易」可查看金額"]
   ];
-
-  const box = document.getElementById("kpis");
-  box.innerHTML = cards.map(([n,v,h]) => `
-    <div class="kpi">
-      <div class="name">${esc(n)}</div>
-      <div class="val">${esc(v)}</div>
-      <div class="hint">${esc(h)}</div>
-    </div>
+  document.getElementById("kpis").innerHTML = cards.map(([name,value,hint]) => `
+    <div class="kpi"><div class="name">${esc(name)}</div><div class="val">${esc(value)}</div><div class="hint">${esc(hint)}</div></div>
   `).join("");
-
-  const filters = [];
-  if(clicked.month) filters.push(`點選月份=${clicked.month}`);
-  if(clicked.purpose) filters.push(`點選用途=${clicked.purpose}`);
-  if(clicked.country) filters.push(`點選國家=${clicked.country}`);
-  if(clicked.merchant) filters.push(`點選店家=${clicked.merchant}`);
-  document.getElementById("activeFilters").innerHTML = filters.length
-    ? `目前點選篩選：<span class="pill warn">${esc(filters.join("，"))}</span>`
-    : "目前沒有點選篩選。";
 }
 
-function renderPurpose(rows){
-  const spend = rows.filter(x=>x.ntdAmount>0);
-  if(!spend.length){
-    document.getElementById("chartPurpose").innerHTML = '<div class="empty">目前沒有可視覺化的支出資料。</div>';
-    return;
-  }
-  const items = Array.from(groupSum(spend, r=>r.purpose || "其他").entries()).sort((a,b)=>b[1]-a[1]);
-  document.getElementById("chartPurpose").innerHTML = "";
-  Plotly.purge("chartPurpose");
-  Plotly.react("chartPurpose", [{
-    labels: items.map(x=>x[0]),
-    values: items.map(x=>x[1]),
-    type: "pie",
-    hole: .55,
-    textinfo: "label+percent",
-    hovertemplate: "%{label}<br>%{value:,} TWD<extra></extra>"
-  }], {
-    paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"rgba(0,0,0,0)", margin:{l:10,r:10,t:10,b:10}, font:{color:"#ebf1ff"}, showlegend:false
+
+const purposeColors = {
+  "交通":"#72cfc1", "旅宿":"#85adf2", "餐飲":"#e6ad76", "購物與日常":"#a9c983",
+  "文化與活動":"#bd9edb", "訂閱與服務":"#e19cb2", "保險與金融":"#dfc66d",
+  "費用":"#9daaba", "繳款/退款":"#82b8ca", "其他":"#8193b4",
+  "刷卡回饋":"#b6d8aa"
+};
+const gridAxis = {gridcolor:"#2c394a", zerolinecolor:"#344357", automargin:true};
+
+function emptyPlot(id, message){
+  const el = document.getElementById(id);
+  if(el.data) Plotly.purge(el);
+  el.innerHTML = `<p class="empty">${esc(message)}</p>`;
+}
+
+function plot(id, data, layout, onPoint, eventName = "plotly_click"){
+  const el = document.getElementById(id);
+  if(!el.data) el.replaceChildren();
+  Plotly.react(el, data, {
+    paper_bgcolor:"transparent", plot_bgcolor:"transparent", font:{color:"#e9eff7"},
+    colorway:Object.values(purposeColors), margin:{l:12,r:12,t:12,b:12}, ...layout
   }, {displayModeBar:false,responsive:true});
-  document.getElementById("chartPurpose").on("plotly_click", ev => {
-    const label = ev?.points?.[0]?.label; if(!label) return;
-    clicked.purpose = (clicked.purpose === label) ? null : String(label);
-    clicked.merchant = null;
-    updateAll();
-  });
-}
-
-function renderMonth(rows){
-  const spend = rows.filter(x=>x.ntdAmount>0);
-  const items = Array.from(groupSum(spend, r=>r.month || "（無月份）").entries()).sort((a,b)=>a[0].localeCompare(b[0]));
-  if(!items.length){
-    document.getElementById("chartMonth").innerHTML = '<div class="empty">目前沒有可視覺化的月份資料。</div>';
-    return;
+  if(onPoint){
+    el.removeAllListeners(eventName);
+    el.on(eventName, event => onPoint(event.points[0]));
   }
-  document.getElementById("chartMonth").innerHTML = "";
-  Plotly.purge("chartMonth");
-  Plotly.react("chartMonth", [{
-    x: items.map(x=>x[0]),
-    y: items.map(x=>x[1]),
-    type: "bar",
-    hovertemplate: "%{x}<br>%{y:,} TWD<extra></extra>"
-  }], {
-    paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"rgba(0,0,0,0)", margin:{l:40,r:10,t:10,b:40},
-    font:{color:"#ebf1ff"}, xaxis:{gridcolor:"rgba(255,255,255,.06)"}, yaxis:{gridcolor:"rgba(255,255,255,.06)"}
-  }, {displayModeBar:false,responsive:true});
-  document.getElementById("chartMonth").on("plotly_click", ev => {
-    const x = ev?.points?.[0]?.x; if(!x) return;
-    clicked.month = (clicked.month === x) ? null : String(x);
-    updateAll();
-  });
 }
 
-function renderCountry(rows){
-  const foreign = rows.filter(x=>x.ntdAmount>0 && x.isForeignTxn);
-  const items = Array.from(groupSum(foreign, r=>r.txnLoc || "（空白）").entries()).filter(x=>x[0] !== "（空白）").sort((a,b)=>b[1]-a[1]);
-  if(!items.length){
-    document.getElementById("chartCountry").innerHTML = '<div class="empty">目前沒有海外支出可顯示國家分布。</div>';
-    return;
-  }
-  document.getElementById("chartCountry").innerHTML = "";
-  Plotly.purge("chartCountry");
-  Plotly.react("chartCountry", [{
-    labels: items.map(x=>x[0]),
-    values: items.map(x=>x[1]),
-    type: "pie",
-    hole: .42,
-    textinfo: "label+percent",
-    hovertemplate: "%{label}<br>%{value:,} TWD<extra></extra>"
-  }], {
-    paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"rgba(0,0,0,0)", margin:{l:10,r:10,t:10,b:10}, font:{color:"#ebf1ff"}, showlegend:false
-  }, {displayModeBar:false,responsive:true});
-  document.getElementById("chartCountry").on("plotly_click", ev => {
-    const label = ev?.points?.[0]?.label; if(!label) return;
-    clicked.country = (clicked.country === label) ? null : String(label);
-    updateAll();
-  });
+function toggleChartFilter(id, value){
+  const field = document.getElementById(id);
+  field.value = field.value === value ? field.options[0].value : value;
+  if(id === "purposeFilter") document.getElementById("merchantFilter").value = "";
+  updateAll();
 }
 
-function renderMerchant(rows){
-  const spend = rows.filter(x=>x.ntdAmount>0);
-  const items = Array.from(groupSum(spend, r=>r.merchant || "（未知）").entries()).sort((a,b)=>b[1]-a[1]).slice(0,15);
-  if(!items.length){
-    document.getElementById("chartMerchant").innerHTML = '<div class="empty">目前沒有店家資料。</div>';
-    return;
-  }
-  document.getElementById("chartMerchant").innerHTML = "";
-  Plotly.purge("chartMerchant");
-  Plotly.react("chartMerchant", [{
-    x: items.map(x=>x[1]).reverse(),
-    y: items.map(x=>x[0]).reverse(),
-    type: "bar", orientation:"h",
-    hovertemplate: "%{y}<br>%{x:,} TWD<extra></extra>"
-  }], {
-    paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"rgba(0,0,0,0)", margin:{l:140,r:10,t:10,b:40},
-    font:{color:"#ebf1ff"}, xaxis:{gridcolor:"rgba(255,255,255,.06)"}, yaxis:{automargin:true}
-  }, {displayModeBar:false,responsive:true});
-  document.getElementById("chartMerchant").on("plotly_click", ev => {
-    const y = ev?.points?.[0]?.y; if(!y) return;
-    clicked.merchant = (clicked.merchant === y) ? null : String(y);
-    updateAll();
-  });
+function renderPurpose(spend){
+  const items = [...groupSum(spend,r=>r.purpose)].sort((a,b)=>b[1]-a[1]);
+  plot("chartPurpose", [{
+    type:"pie", hole:.52, labels:items.map(([p])=>p), values:items.map(([,v])=>v),
+    marker:{colors:items.map(([p])=>purposeColors[p])}, textinfo:"label+percent",
+    hovertemplate:"%{label}<br>NT$ %{value:,}<extra></extra>"
+  }], {showlegend:false}, point=>toggleChartFilter("purposeFilter",point.label));
 }
 
-function renderTimeline(rows){
-  const spend = rows.filter(x=>x.ntdAmount>0);
-  const purposes = unique(spend.map(x=>x.purpose)).sort();
+function renderMonth(spend){
+  const items = [...groupSum(spend,r=>r.month)].sort(([a],[b])=>a.localeCompare(b));
+  plot("chartMonth", [{
+    type:"bar", x:items.map(([m])=>m), y:items.map(([,v])=>v),
+    hovertemplate:"%{x}<br>NT$ %{y:,}<extra></extra>"
+  }], {xaxis:{type:"category",automargin:true},yaxis:gridAxis}, point=>toggleChartFilter("monthFilter",point.x));
+}
+
+function renderCountry(spend){
+  const items = [...groupSum(spend.filter(r=>r.isForeignTxn && !r.isForeignFee && r.txnLoc),r=>r.txnLoc)].sort((a,b)=>b[1]-a[1]);
+  if(!items.length) return emptyPlot("chartCountry","沒有附國別的海外消費。");
+  plot("chartCountry", [{
+    type:"pie", hole:.48, labels:items.map(([c])=>c), values:items.map(([,v])=>v),
+    textinfo:"label+percent", hovertemplate:"%{label}<br>NT$ %{value:,}<extra></extra>"
+  }], {showlegend:false}, point=>toggleChartFilter("geoFilter",point.label));
+}
+
+function renderMerchant(purchases){
+  if(!purchases.length) return emptyPlot("chartMerchant","沒有符合篩選的店家消費。");
+  const items = [...groupSum(purchases,r=>r.merchant)].sort((a,b)=>b[1]-a[1]).slice(0,15).reverse();
+  const names = items.map(([name])=>name);
+  plot("chartMerchant", [{
+    type:"bar", orientation:"h", x:items.map(([,v])=>v), y:names,
+    hovertemplate:"%{y}<br>NT$ %{x:,}<extra></extra>"
+  }], {
+    xaxis:gridAxis, yaxis:{type:"category",automargin:true,tickvals:names,ticktext:names.map(n=>n.length>16 ? n.slice(0,15)+"…" : n)}
+  }, point=>toggleChartFilter("merchantFilter",point.y));
+}
+
+function renderTimeline(spend){
   const byDate = new Map();
   for(const r of spend){
-    const d = r.txnDate || "（無日期）";
-    if(!byDate.has(d)) byDate.set(d,{});
-    const obj = byDate.get(d);
-    obj[r.purpose] = (obj[r.purpose] || 0) + (Number(r.ntdAmount)||0);
+    if(!byDate.has(r.txnDate)) byDate.set(r.txnDate,new Map());
+    const day = byDate.get(r.txnDate);
+    day.set(r.purpose,(day.get(r.purpose)||0)+r.ntdAmount);
   }
-  const dates = Array.from(byDate.keys()).sort();
-  if(!dates.length){
-    document.getElementById("chartTimeline").innerHTML = '<div class="empty">目前沒有每日支出資料。</div>';
-    return;
-  }
-  const traces = purposes.map(p => ({
-    x: dates,
-    y: dates.map(d => byDate.get(d)[p] || 0),
-    type: "bar",
-    name: p,
-    hovertemplate: "%{x}<br>" + p + ": %{y:,} TWD<extra></extra>"
+  const dates = [...byDate.keys()].sort();
+  const traces = unique(spend.map(r=>r.purpose)).sort().map(p=>({
+    type:"bar", name:p, marker:{color:purposeColors[p]}, x:dates, y:dates.map(d=>byDate.get(d).get(p)||0),
+    hovertemplate:"%{x|%Y-%m-%d}<br>NT$ %{y:,}<extra>%{fullData.name}</extra>"
   }));
-  document.getElementById("chartTimeline").innerHTML = "";
-  Plotly.purge("chartTimeline");
-  Plotly.react("chartTimeline", traces, {
-    barmode:"stack",
-    paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"rgba(0,0,0,0)", margin:{l:46,r:10,t:10,b:56},
-    font:{color:"#ebf1ff"}, xaxis:{gridcolor:"rgba(255,255,255,.06)"}, yaxis:{gridcolor:"rgba(255,255,255,.06)"},
-    legend:{orientation:"h",y:-0.2,x:0}
-  }, {displayModeBar:false,responsive:true});
-  document.getElementById("chartTimeline").on("plotly_click", ev => {
-    const p = ev?.points?.[0]?.data?.name; if(!p) return;
-    clicked.purpose = (clicked.purpose === p) ? null : String(p);
-    updateAll();
-  });
+  plot("chartTimeline",traces,{
+    barmode:"stack",xaxis:{...gridAxis,type:"date"},yaxis:gridAxis,legend:{orientation:"h",y:-0.22}
+  },point=>toggleChartFilter("purposeFilter",point.data.name));
 }
 
-function renderTreemap(rows){
-  const spend = rows.filter(x=>x.ntdAmount>0);
-  if(!spend.length){
-    document.getElementById("chartTreemap").innerHTML = '<div class="empty">目前沒有可視覺化的支出資料。</div>';
-    return;
-  }
-  const total = spend.reduce((a,b) => a + (Number(b.ntdAmount)||0), 0);
-  const labels = ["全部"], parents = [""], values = [total];
-  const purposeSum = groupSum(spend, r=>r.purpose || "其他");
-  const purposeKeys = Array.from(purposeSum.keys()).sort((a,b)=>purposeSum.get(b)-purposeSum.get(a));
-  for(const p of purposeKeys){
-    labels.push(p); parents.push("全部"); values.push(purposeSum.get(p));
-    const inP = spend.filter(r => r.purpose === p);
-    const merchantItems = Array.from(groupSum(inP, r=>r.merchant).entries()).sort((a,b)=>b[1]-a[1]).slice(0,18);
-    for(const [m,v] of merchantItems){
-      labels.push(m); parents.push(p); values.push(v);
+function renderTreemap(purchases){
+  if(!purchases.length) return emptyPlot("chartTreemap","沒有符合篩選的店家消費。");
+  const labels = ["全部"], ids = ["root"], parents = [""], values = [sum(purchases)];
+  for(const [purpose,total] of groupSum(purchases,r=>r.purpose)){
+    const parent = "purpose:"+purpose;
+    ids.push(parent); parents.push("root"); labels.push(purpose); values.push(total);
+    const byMerchant = groupSum(purchases.filter(r=>r.purpose === purpose),r=>r.merchant);
+    for(const [merchant,value] of [...byMerchant].sort((a,b)=>b[1]-a[1]).slice(0,18)){
+      ids.push(JSON.stringify([purpose,merchant])); parents.push(parent); labels.push(merchant); values.push(value);
     }
   }
-  document.getElementById("chartTreemap").innerHTML = "";
-  Plotly.purge("chartTreemap");
-  Plotly.react("chartTreemap", [{
-    type:"treemap", labels, parents, values, branchvalues:"total",
-    hovertemplate: "%{label}<br>%{value:,} TWD<extra></extra>"
-  }], {
-    paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"rgba(0,0,0,0)", margin:{l:10,r:10,t:10,b:10}, font:{color:"#ebf1ff"}
-  }, {displayModeBar:false,responsive:true});
-  document.getElementById("chartTreemap").on("plotly_click", ev => {
-    const point = ev?.points?.[0]; if(!point) return;
-    const label = String(point.label || "");
-    const parent = String(point.parent || "");
-    if(label === "全部") return;
-    if(parent === "全部"){
-      clicked.purpose = (clicked.purpose === label) ? null : label;
-      clicked.merchant = null;
-    }else{
-      clicked.purpose = parent;
-      clicked.merchant = (clicked.merchant === label) ? null : label;
+  plot("chartTreemap",[{
+    type:"treemap", ids, labels, parents, values, branchvalues:"total",
+    hovertemplate:"%{label}<br>NT$ %{value:,}<extra></extra>"
+  }],{},point=>{
+    if(point.id === "root") return false;
+    if(point.id.startsWith("purpose:")) toggleChartFilter("purposeFilter",point.label);
+    else{
+      document.getElementById("purposeFilter").value = point.parent;
+      toggleChartFilter("merchantFilter",point.label);
     }
-    updateAll();
-  });
+    return false;
+  },"plotly_treemapclick");
 }
 
 function renderReview(rows){
-  const review = rows.filter(x => x.needsReview && x.ntdAmount > 0).sort((a,b)=>b.ntdAmount-a.ntdAmount).slice(0,12);
+  const review = rows.filter(r=>r.needsReview).sort((a,b)=>b.ntdAmount-a.ntdAmount);
   const box = document.getElementById("reviewBox");
+  document.getElementById("btnReview").hidden = !review.length;
   if(!review.length){
-    box.innerHTML = "目前視圖下沒有需要額外人工對照的交易。";
+    box.textContent = "目前篩選範圍內沒有待核對支出。";
     return;
   }
   box.innerHTML = `
-    <div class="tableWrap" style="max-height:360px">
-      <table>
-        <thead><tr><th>日期</th><th>金額</th><th>店家</th><th>用途</th><th>原因</th></tr></thead>
-        <tbody>
-          ${review.map(x => `
-            <tr>
-              <td class="muted">${esc(x.txnDate)}</td>
-              <td style="text-align:right"><b>${esc(fmtTwd(x.ntdAmount))}</b></td>
-              <td>${esc(x.merchant)}</td>
-              <td class="muted">${esc(x.purpose)}</td>
-              <td><span class="pill bad">解析信心 ${Math.round(x.confidence*100)}%</span></td>
-            </tr>
-          `).join("")}
-        </tbody>
+    <p class="hint">分類信心低於 75% 的國內外支出共 ${fmtTwd(review.length)} 筆，按金額列出前 ${Math.min(12,review.length)} 筆。</p>
+    <div class="tableWrap review-table" tabindex="0" role="region" aria-labelledby="reviewTitle">
+      <table aria-labelledby="reviewTitle">
+        <thead><tr><th scope="col">交易日</th><th scope="col" class="amount">新臺幣金額</th><th scope="col">原始描述</th><th scope="col">推定用途</th><th scope="col">分類信心</th></tr></thead>
+        <tbody>${review.slice(0,12).map(r=>`
+          <tr><td>${esc(r.txnDate)}</td><td class="amount">${fmtTwd(r.ntdAmount)}</td><td class="description">${esc(r.description)}</td>
+          <td>${esc(r.purpose)}</td><td>${Math.round(r.confidence*100)}%</td></tr>
+        `).join("")}</tbody>
       </table>
     </div>`;
 }
 
-function renderTable(rows){
-  const sorted = rows.slice().sort((a,b)=> String(b.txnDate).localeCompare(String(a.txnDate)) || (b.ntdAmount - a.ntdAmount));
-  const show = sorted.slice(0,2500);
+function renderTable(rows, page = 0){
+  const pages = Math.ceil(rows.length/PAGE_SIZE);
+  detailPage = Math.max(0,Math.min(page,pages-1));
+  const start = detailPage*PAGE_SIZE;
+  const show = rows.slice(start,start+PAGE_SIZE);
   const tbody = document.getElementById("tbody");
-  tbody.innerHTML = show.map(x => `
-    <tr>
-      <td>${esc(x.txnDate)}</td>
-      <td class="muted">${esc(x.month)}</td>
-      <td style="text-align:right">${esc(fmtTwd(x.ntdAmount))}</td>
-      <td>${esc(x.purpose)}</td>
-      <td>${esc(x.merchant)} ${x.isForeignFee ? '<span class="pill warn">手續費</span>' : ''}</td>
-      <td>${x.isForeignTxn ? '<span class="pill warn">海外</span>' : '<span class="pill">國內</span>'}</td>
-      <td class="muted">${esc(x.txnLoc || "")}</td>
-      <td><span class="pill ${x.confidence >= 0.85 ? 'good' : (x.confidence >= 0.75 ? '' : 'bad')}">${Math.round(x.confidence*100)}%</span></td>
-      <td class="muted" style="max-width:520px;overflow:hidden;text-overflow:ellipsis">${esc(x.description)}</td>
-    </tr>
-  `).join("");
-  document.getElementById("tableHint").textContent = `顯示 ${show.length.toLocaleString("zh-Hant-TW")} / ${sorted.length.toLocaleString("zh-Hant-TW")} 筆（避免卡頓最多顯示 2500 筆）。`;
+  tbody.innerHTML = show.map(r=>{
+    const region = r.isForeignFee ? "海外手續費" : r.isForeignTxn ? "海外" : "國內";
+    const original = r.amtCy && r.amount !== null ? `${r.amtCy} ${r.amount.toLocaleString("zh-Hant-TW",{maximumFractionDigits:8})}` : "—";
+    const purpose = `<span class="detail">${esc(r.purpose)} · ${Math.round(r.confidence*100)}%</span>`;
+    return `<tr>
+      <td>${esc(r.txnDate)}<span class="detail">${esc(r.postingDate || "—")}</span></td>
+      <td class="amount">${fmtTwd(r.ntdAmount)}<span class="detail">${esc(original)}</span></td>
+      <td class="merchant">${esc(r.merchant)}${purpose}</td>
+      <td>${esc(r.creditType || region)}<span class="detail">${esc([r.creditType && region,r.txnLoc].filter(Boolean).join(" · "))}</span></td>
+      <td class="description">${esc(r.description)}</td><td>${esc(r.source)}</td>
+    </tr>`;
+  }).join("");
+  tbody.closest(".tableWrap").scrollTop = 0;
+  document.getElementById("tableHint").textContent = rows.length
+    ? `第 ${fmtTwd(start+1)}–${fmtTwd(start+show.length)} 筆，共 ${fmtTwd(rows.length)} 筆`
+    : "沒有符合目前篩選的交易。";
+  document.getElementById("pageButtons").hidden = pages <= 1;
+  document.getElementById("prevPage").disabled = detailPage === 0;
+  document.getElementById("nextPage").disabled = detailPage+1 >= pages;
+  document.getElementById("btnDownloadCsv").disabled = !rows.length;
 }
 
 function csvCell(value){
@@ -799,70 +698,70 @@ function downloadCurrentCsv(){
   setTimeout(()=>URL.revokeObjectURL(url),0);
 }
 
-function updateAll(){
-  if(typeof Plotly === "undefined"){
-    document.body.innerHTML = '<div class="wrap"><div class="card"><h2>無法載入圖表函式庫</h2><div class="hint">這個 HTML 依賴 Plotly CDN。若要完全離線版本，我可以再幫你輸出一份不依賴 CDN 的版本。</div></div></div>';
+function updateAll(page = 0){
+  const empty = !DATA.length;
+  document.getElementById("dashboard").hidden = empty;
+  document.getElementById("detailsLink").hidden = empty;
+  document.getElementById("btnClear").hidden = empty;
+  const rows = empty ? [] : filteredRows();
+  const spend = rows.filter(r=>r.ntdAmount>0);
+  const purchases = spend.filter(r=>!r.isForeignFee);
+  if(empty){
+    detailPage = 0;
+    for(const id of ["kpis","reviewBox","tbody","tableHint"]) document.getElementById(id).replaceChildren();
+  }else{
+    renderKpis(rows,spend,purchases);
+    renderTable(rows,page);
+    renderReview(rows);
+  }
+  const hasPlots = typeof Plotly !== "undefined";
+  document.getElementById("charts").hidden = !hasPlots || !spend.length;
+  document.getElementById("chartNotice").hidden = hasPlots || !spend.length;
+  if(!hasPlots || !spend.length){
+    for(const el of document.querySelectorAll(".chart")){
+      if(el.data) Plotly.purge(el);
+      el.replaceChildren();
+    }
     return;
   }
-  if(!DATA.length){
-    document.getElementById("kpis").innerHTML = `
-      <div class="kpi"><div class="name">目前筆數</div><div class="val">0</div><div class="hint">請上傳 JSON 或載入 Demo</div></div>
-      <div class="kpi"><div class="name">支出合計</div><div class="val">-</div><div class="hint">尚無資料</div></div>
-      <div class="kpi"><div class="name">國內/海外</div><div class="val">-</div><div class="hint">尚無資料</div></div>
-      <div class="kpi"><div class="name">店家數</div><div class="val">-</div><div class="hint">尚無資料</div></div>`;
-    document.getElementById("activeFilters").textContent = "目前沒有資料。";
-    ["chartPurpose","chartMonth","chartCountry","chartMerchant","chartTimeline","chartTreemap"].forEach(id => {
-      document.getElementById(id).innerHTML = '<div class="empty">尚未載入資料。</div>';
-    });
-    document.getElementById("reviewBox").textContent = "目前沒有資料。";
-    document.getElementById("tbody").innerHTML = "";
-    document.getElementById("tableHint").textContent = "";
-    return;
-  }
-  const rows = filteredRows();
-  renderKpis(rows);
-  renderPurpose(rows);
-  renderMonth(rows);
-  renderCountry(rows);
-  renderMerchant(rows);
-  renderTimeline(rows);
-  renderTreemap(rows);
-  renderReview(rows);
-  renderTable(rows);
+  renderMonth(spend); renderPurpose(spend); renderCountry(spend);
+  renderMerchant(purchases); renderTimeline(spend); renderTreemap(purchases);
 }
 
 function bindEvents(){
-  ["monthFilter","geoFilter","scopeFilter","searchBox","includeFee","showLowConfidence"].forEach(id => {
-    const el = document.getElementById(id);
-    el.addEventListener("change", updateAll);
-    el.addEventListener("input", updateAll);
+  const form = document.getElementById("filters");
+  form.addEventListener("submit",e=>e.preventDefault());
+  form.addEventListener("input",()=>updateAll());
+  document.getElementById("btnReset").addEventListener("click",()=>{ form.reset(); updateAll(); });
+  document.getElementById("btnDemo").addEventListener("click",loadDemo);
+  document.getElementById("btnClear").addEventListener("click",clearData);
+  document.getElementById("btnDownloadCsv").addEventListener("click",downloadCurrentCsv);
+  document.getElementById("btnReview").addEventListener("click",()=>{
+    document.getElementById("confidenceFilter").value = "review";
+    updateAll();
+    document.getElementById("transactions").focus();
   });
-
-  document.getElementById("btnDemo").addEventListener("click", loadDemo);
-  document.getElementById("btnClear").addEventListener("click", clearData);
-  document.getElementById("btnDownloadCsv").addEventListener("click", downloadCurrentCsv);
-
-  const fileInput = document.getElementById("fileInput");
-  fileInput.addEventListener("change", e => {
-    const files = Array.from(e.target.files || []);
+  document.getElementById("prevPage").addEventListener("click",()=>renderTable(filteredRows(),detailPage-1));
+  document.getElementById("nextPage").addEventListener("click",()=>renderTable(filteredRows(),detailPage+1));
+  const input = document.getElementById("fileInput");
+  input.addEventListener("change",()=>{
+    const files = Array.from(input.files);
     if(files.length) loadFiles(files);
-    fileInput.value = "";
+    input.value = "";
   });
-
   const dz = document.getElementById("dropZone");
-  dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("drag"); });
-  dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
-  dz.addEventListener("drop", e => {
+  dz.addEventListener("dragover",e=>{ e.preventDefault(); dz.classList.add("drag"); });
+  dz.addEventListener("dragleave",()=>dz.classList.remove("drag"));
+  dz.addEventListener("drop",e=>{
     e.preventDefault(); dz.classList.remove("drag");
-    const files = Array.from(e.dataTransfer.files || []).filter(f => f.name.toLowerCase().endsWith(".json"));
+    const files = Array.from(e.dataTransfer.files).filter(f=>f.name.toLowerCase().endsWith(".json"));
     if(files.length) loadFiles(files);
   });
+  document.getElementById("chartLibrary").addEventListener("load",()=>{ if(DATA.length) updateAll(detailPage); });
 }
 
-document.addEventListener("DOMContentLoaded",()=>{
-  bindEvents();
-  updateAll();
-});
+document.addEventListener("DOMContentLoaded",bindEvents);
+
 </script>
 </body>
 </html>

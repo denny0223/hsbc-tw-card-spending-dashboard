@@ -32,6 +32,16 @@ test("帳單日期以交易日歸月，保留入帳日、來源與原幣", () =>
   }
 });
 
+test("海外手續費可列入海外合計，單一國別只包含該國海外消費", () => {
+  const fee = app.normalizeRecord({ ...record, description: "國外交易手續費測試", isForeignTxn: false });
+  const purchase = app.normalizeRecord({ ...record, txnLoc: "JPN", isForeignTxn: true, amtCy: "TWD" });
+  for (const row of [fee, purchase]) assert.equal(app.matchesRegion(row, "foreign"), true);
+  for (const region of ["domestic", "JPN"]) assert.equal(app.matchesRegion(fee, region), false);
+  assert.equal(app.matchesRegion(purchase, "JPN"), true);
+  assert.equal(app.matchesRegion(purchase, "USA"), false);
+  assert.equal(app.matchesRegion({ ...fee, isForeignTxn: true, txnLoc: "JPN" }, "JPN"), false);
+});
+
 test("區分繳款、回饋與其他負項，待核對涵蓋國內外低信心支出", () => {
   for (const [description, expected] of [
     ["轉帳繳款", "繳款"], ["ＶｉｓａＣａｓｈｂａｃｋ", "刷卡回饋"], ["活動回饋刷卡金", "刷卡回饋"], ["測試商店", "退款與其他折抵"],
