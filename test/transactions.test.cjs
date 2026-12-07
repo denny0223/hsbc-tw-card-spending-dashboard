@@ -82,6 +82,35 @@ test("從商戶或業態判定用途，保留付款代號與不明縮寫", () =>
   assert.equal(app.normalizeRecord({ ...record, description: "年費" }).isForeignFee, false);
 });
 
+test("手動用途只套用到選取的支出，恢復自動分類即可回到待核對", () => {
+  const first = app.normalizeRecord(record);
+  const second = app.normalizeRecord(record);
+  app.assignPurpose(second, "3C 與電子產品");
+  assert.equal(first.purpose, "其他");
+  assert.equal(second.purpose, "3C 與電子產品");
+  assert.equal(second.purposeSource, "manual");
+  assert.equal(second.needsReview, false);
+  app.assignPurpose(second, "刷卡回饋");
+  assert.equal(second.purpose, "3C 與電子產品");
+  app.assignPurpose(second, "");
+  assert.deepEqual(second, first);
+  assert.equal(second.needsReview, true);
+  const inferred = app.normalizeRecord({ ...record, description: "範例麵店" });
+  app.assignPurpose(inferred, "餐飲");
+  assert.equal(inferred.purposeSource, "manual");
+  assert.equal(inferred.needsReview, false);
+  app.assignPurpose(inferred, "");
+  assert.equal(inferred.purpose, "餐飲");
+  assert.equal(inferred.purposeSource, "rule");
+  assert.equal(inferred.needsReview, true);
+  for (const raw of [{ ...record, description: "必勝客" }, { ...record, ntdAmount: -10 }]) {
+    const row = app.normalizeRecord(raw);
+    const initial = row.purpose;
+    app.assignPurpose(row, "旅宿");
+    assert.equal(row.purpose, initial);
+  }
+});
+
 test("辨識帳單上的交通業者和商店，保留無法判定的交易", () => {
   for (const [description, merchant, purpose] of [
     ["Ｐｉ－新竹市停車費", "新竹市停車費", "交通"],

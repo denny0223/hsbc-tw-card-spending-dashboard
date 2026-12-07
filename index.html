@@ -85,6 +85,8 @@
     .ledger th:first-child{z-index:2;background:#1c2a3c}
     .amount{text-align:right;font-variant-numeric:tabular-nums}
     .detail{display:block;color:var(--muted);font-size:.77rem}
+    .row-purpose{width:auto;max-width:100%;min-height:32px;margin:2px 0;padding:3px 5px;font-size:.8rem}
+    #purposeHint{margin-bottom:8px}
     .description,.merchant{white-space:normal;overflow-wrap:anywhere;min-width:9em;max-width:26em}
     .pager{margin-top:10px}
     .review-table{max-height:320px;margin-top:8px}
@@ -180,6 +182,7 @@
       </section>
       <section class="card">
         <div class="section-head"><h2 id="transactions" tabindex="-1">交易明細</h2><button id="btnDownloadCsv" type="button">匯出篩選結果 CSV</button></div>
+        <p class="hint" id="purposeHint" role="status" hidden></p>
         <div class="tableWrap" tabindex="0" role="region" aria-labelledby="transactions">
           <table class="ledger" aria-labelledby="transactions">
             <thead><tr>
@@ -444,6 +447,8 @@ function normalizeRecord(r, source = ""){
   return {
     txnDate, postingDate, month:txnDate.slice(0,7), source, description,
     ntdAmount, amount, isForeignTxn, txnLoc, amtCy, creditType, ...parsed,
+    suggestedPurpose:parsed.purpose,
+    purposeSource:parsed.purpose === "其他" ? "unclassified" : "rule",
     needsReview:ntdAmount > 0 && !parsed.isForeignFee && parsed.confidence < 0.75
   };
 }
@@ -485,14 +490,18 @@ async function loadFiles(files){
   replaceData(all, `已匯入 ${files.length} 份檔案`);
 }
 
-function fillFilter(id, key, label){
-  const values = unique(DATA.map(r=>r[key]).filter(Boolean)).sort((a,b)=>a.localeCompare(b,"zh-Hant-TW"));
+function fillFilter(id, key, label, selected = ""){
+  const values = unique([...DATA.map(r=>r[key]),selected].filter(Boolean)).sort((a,b)=>a.localeCompare(b,"zh-Hant-TW"));
   const select = document.getElementById(id);
   select.replaceChildren(new Option(label,"",true,true), ...values.map(v=>new Option(v,v)));
+  select.value = selected;
 }
 
 function replaceData(rows, status){
   DATA = rows.sort((a,b)=>b.txnDate.localeCompare(a.txnDate) || b.ntdAmount-a.ntdAmount);
+  const purposeHint = document.getElementById("purposeHint");
+  purposeHint.hidden = !DATA.some(canAssignPurpose);
+  purposeHint.textContent = "待核對的支出可逐筆指定用途。變更僅保留在本次匯入的資料中，可匯出 CSV 留存。";
   const selects = [
     ["sourceFilter","source","全部來源"], ["monthFilter","month","全部月份"],
     ["purposeFilter","purpose","全部用途"], ["merchantFilter","merchant","全部店家"]
@@ -543,7 +552,7 @@ function filteredRows(){
     if(scope !== "spend" && scope !== "all" && r.creditType !== scope) return false;
     if((!includeFee && r.isForeignFee) || !matchesRegion(r,geo)) return false;
     if(confidence === "review" && !r.needsReview) return false;
-    if(confidence === "high" && r.confidence < 0.75) return false;
+    if(confidence === "high" && r.confidence < 0.75 && r.purposeSource !== "manual") return false;
     return !q || normalizeText(`${r.merchant} ${r.purpose} ${r.description}`).toLowerCase().includes(q);
   });
 }
@@ -589,6 +598,19 @@ const purposeColors = {
   "費用":"#9daaba", "繳款/退款":"#82b8ca", "其他":"#8193b4",
   "3C 與電子產品":"#e58566", "旅遊服務":"#71b6df", "刷卡回饋":"#b6d8aa"
 };
+const spendingPurposes = Object.keys(purposeColors).filter(p=>!["繳款/退款","刷卡回饋","其他"].includes(p));
+
+function canAssignPurpose(row){
+  return row.needsReview || row.purposeSource === "manual";
+}
+
+function assignPurpose(row, purpose){
+  if(!canAssignPurpose(row) || (purpose !== "" && !spendingPurposes.includes(purpose))) return;
+  row.purpose = purpose || row.suggestedPurpose;
+  row.purposeSource = purpose ? "manual" : (row.purpose === "其他" ? "unclassified" : "rule");
+  row.needsReview = !purpose;
+}
+
 const gridAxis = {gridcolor:"#2c394a", zerolinecolor:"#344357", automargin:true};
 
 function emptyPlot(id, message){
@@ -727,7 +749,13 @@ function renderTable(rows, page = 0){
   tbody.innerHTML = show.map(r=>{
     const region = r.isForeignFee ? "海外手續費" : r.isForeignTxn ? "海外" : "國內";
     const original = r.amtCy && r.amount !== null ? `${r.amtCy} ${r.amount.toLocaleString("zh-Hant-TW",{maximumFractionDigits:8})}` : "—";
-    const purpose = `<span class="detail">${esc(r.purpose)} · ${Math.round(r.confidence*100)}%</span>`;
+    const purpose = canAssignPurpose(r)
+      ? `<label class="detail">${r.purposeSource === "manual" ? "手動指定" : `待核對 · ${Math.round(r.confidence*100)}%`}
+         <select class="row-purpose" aria-label="${esc(`指定用途，${r.txnDate}，${r.merchant}，${fmtTwd(r.ntdAmount)} 元`)}">
+           <option value="">${esc(r.suggestedPurpose)}（自動）</option>
+           ${spendingPurposes.map(p=>`<option${r.purposeSource === "manual" && p === r.purpose ? " selected" : ""}>${esc(p)}</option>`).join("")}
+         </select></label>`
+      : `<span class="detail">${esc(r.purpose)} · ${Math.round(r.confidence*100)}%</span>`;
     return `<tr>
       <td>${esc(r.txnDate)}<span class="detail">${esc(r.postingDate || "—")}</span></td>
       <td class="amount">${fmtTwd(r.ntdAmount)}<span class="detail">${esc(original)}</span></td>
@@ -755,8 +783,8 @@ function csvCell(value){
 function downloadCurrentCsv(){
   const rows = filteredRows();
   if(!rows.length) return;
-  const cols = ["txnDate","month","ntdAmount","amount","amtCy","isForeignTxn","txnLoc","purpose","merchant","confidence","description","postingDate","source","isForeignFee","creditType"];
-  const lines = [cols.join(","), ...rows.map(r=>cols.map(c=>csvCell(r[c])).join(","))];
+  const cols = ["txnDate","month","ntdAmount","amount","amtCy","isForeignTxn","txnLoc","purpose","merchant","confidence","description","postingDate","source","isForeignFee","creditType","purposeSource"];
+  const lines = [cols.join(","), ...rows.map(r=>cols.map(c=>csvCell(c === "confidence" && r.purposeSource === "manual" ? null : r[c])).join(","))];
   const blob = new Blob(["\uFEFF",lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -810,6 +838,22 @@ function bindEvents(){
   });
   document.getElementById("prevPage").addEventListener("click",()=>renderTable(filteredRows(),detailPage-1));
   document.getElementById("nextPage").addEventListener("click",()=>renderTable(filteredRows(),detailPage+1));
+  const tbody = document.getElementById("tbody");
+  tbody.addEventListener("change",e=>{
+    if(!e.target.matches(".row-purpose")) return;
+    const index = e.target.closest("tr").sectionRowIndex;
+    const row = filteredRows()[detailPage*PAGE_SIZE+index];
+    const wrap = tbody.closest(".tableWrap");
+    const top = wrap.scrollTop;
+    assignPurpose(row,e.target.value);
+    fillFilter("purposeFilter","purpose","全部用途",form.elements.purposeFilter.value);
+    updateAll(detailPage);
+    wrap.scrollTop = top;
+    const next = tbody.rows[Math.min(index,tbody.rows.length-1)]?.querySelector(".row-purpose");
+    (next || wrap).focus({preventScroll:true});
+    document.getElementById("purposeHint").textContent = `這筆用途已改為「${row.purpose}」。可匯出 CSV 留存變更。`;
+  });
+
   const input = document.getElementById("fileInput");
   input.addEventListener("change",()=>{
     const files = Array.from(input.files);
