@@ -76,7 +76,7 @@
       <div class="sub">
         純前端靜態頁面，適合公開部署；<b>沒有內嵌任何真實交易資料</b>。<br/>
         可一次上傳多個月份 JSON，彙整分析支出、用途、海外/國內、店家與時間軸。<br/>
-        支援的原始格式：<span class="pill">[ ... ]</span> 或 <span class="pill">{ "payload": [ ... ] }</span>，每筆至少含 <span class="mono">txnDate / description / ntdAmount</span>。
+        支援的原始格式：<span class="pill">[ ... ]</span>、<span class="pill">{ "payload": [ ... ] }</span> 或 <span class="pill">{ "transactions": [ ... ] }</span>，每筆至少含 <span class="mono">txnDate / description / ntdAmount</span>。
       </div>
     </div>
     <div class="btns">
@@ -91,7 +91,7 @@
       <h2>資料匯入與篩選</h2>
       <div id="dropZone" class="drop">
         <b>拖曳多個 JSON 檔案到這裡</b>，或使用下方檔案選擇器。<br/>
-        <span class="hint">建議：一次選取多個月份，例如 202601.json、202602.json、202603.json。</span>
+        <span class="hint">可多選或拖入 JSON 檔案。再次匯入會取代目前資料。</span>
       </div>
       <div style="margin-top:10px">
         <input id="fileInput" type="file" accept=".json" multiple />
@@ -127,7 +127,7 @@
         </div>
       </div>
 
-      <div style="margin-top:10px" class="hint" id="loadStatus">尚未載入資料。可先用右上角「載入內建 Demo」體驗功能。</div>
+      <div style="margin-top:10px" class="hint" id="loadStatus" role="status">尚未載入資料。可先用右上角「載入內建 Demo」體驗功能。</div>
     </div>
 
     <div class="card">
@@ -212,6 +212,7 @@
 const DEMO_TRANSACTIONS = [{"txnDate": "2026-01-03", "postingDate": "2026-01-04", "description": "AGODA.COM INTERNET SG", "isForeignTxn": true, "txnLoc": "SGP", "amtCy": "TWD", "amount": 18600, "ntdAmount": 18600}, {"txnDate": "2026-01-03", "postingDate": "2026-01-04", "description": "國外交易手續費AGODA.COM INTERNET SG", "isForeignTxn": false, "txnLoc": "", "amtCy": "TWD", "amount": 279, "ntdAmount": 279}, {"txnDate": "2026-01-05", "postingDate": "2026-01-06", "description": "JALAIRLINE TAIPEI", "isForeignTxn": true, "txnLoc": "JPN", "amtCy": "TWD", "amount": 12500, "ntdAmount": 12500}, {"txnDate": "2026-01-05", "postingDate": "2026-01-06", "description": "國外交易手續費JALAIRLINE TAIPEI", "isForeignTxn": false, "txnLoc": "", "amtCy": "TWD", "amount": 188, "ntdAmount": 188}, {"txnDate": "2026-01-08", "postingDate": "2026-01-08", "description": "高鐵T EXPRESS", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 1490, "ntdAmount": 1490}, {"txnDate": "2026-01-09", "postingDate": "2026-01-09", "description": "UBER *TRIP", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 265, "ntdAmount": 265}, {"txnDate": "2026-01-10", "postingDate": "2026-01-10", "description": "FOODPANDA*ORDER", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 328, "ntdAmount": 328}, {"txnDate": "2026-01-12", "postingDate": "2026-01-12", "description": "NETFLIX.COM", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 390, "ntdAmount": 390}, {"txnDate": "2026-01-14", "postingDate": "2026-01-14", "description": "KKTIX TICKET", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 1800, "ntdAmount": 1800}, {"txnDate": "2026-01-15", "postingDate": "2026-01-16", "description": "OPENAI*CHATGPT", "isForeignTxn": true, "txnLoc": "USA", "amtCy": "USD", "amount": 20, "ntdAmount": 650}, {"txnDate": "2026-01-15", "postingDate": "2026-01-16", "description": "國外交易手續費OPENAI*CHATGPT", "isForeignTxn": false, "txnLoc": "", "amtCy": "TWD", "amount": 10, "ntdAmount": 10}, {"txnDate": "2026-01-18", "postingDate": "2026-01-18", "description": "全聯PXMART", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 945, "ntdAmount": 945}, {"txnDate": "2026-01-20", "postingDate": "2026-01-21", "description": "他行提款機繳款(轉帳)", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": -25000, "ntdAmount": -25000}, {"txnDate": "2026-02-02", "postingDate": "2026-02-03", "description": "DBVertriebGmbH", "isForeignTxn": true, "txnLoc": "DEU", "amtCy": "EUR", "amount": 44.5, "ntdAmount": 1600}, {"txnDate": "2026-02-02", "postingDate": "2026-02-03", "description": "國外交易手續費DBVertriebGmbH", "isForeignTxn": false, "txnLoc": "", "amtCy": "TWD", "amount": 24, "ntdAmount": 24}, {"txnDate": "2026-02-03", "postingDate": "2026-02-04", "description": "REWE Berlin", "isForeignTxn": true, "txnLoc": "DEU", "amtCy": "EUR", "amount": 18.6, "ntdAmount": 670}, {"txnDate": "2026-02-03", "postingDate": "2026-02-04", "description": "Rossmann 3344", "isForeignTxn": true, "txnLoc": "DEU", "amtCy": "EUR", "amount": 11.1, "ntdAmount": 400}, {"txnDate": "2026-02-04", "postingDate": "2026-02-05", "description": "TECHNOSEUM Mannheim", "isForeignTxn": true, "txnLoc": "DEU", "amtCy": "EUR", "amount": 88.9, "ntdAmount": 3200}, {"txnDate": "2026-02-04", "postingDate": "2026-02-05", "description": "國外交易手續費TECHNOSEUM Mannheim", "isForeignTxn": false, "txnLoc": "", "amtCy": "TWD", "amount": 48, "ntdAmount": 48}, {"txnDate": "2026-02-07", "postingDate": "2026-02-07", "description": "JR EAST SHOPPING", "isForeignTxn": true, "txnLoc": "JPN", "amtCy": "JPY", "amount": 23000, "ntdAmount": 4700}, {"txnDate": "2026-02-07", "postingDate": "2026-02-07", "description": "國外交易手續費JR EAST SHOPPING", "isForeignTxn": false, "txnLoc": "", "amtCy": "TWD", "amount": 71, "ntdAmount": 71}, {"txnDate": "2026-02-10", "postingDate": "2026-02-10", "description": "星巴克台北時代", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 185, "ntdAmount": 185}, {"txnDate": "2026-02-11", "postingDate": "2026-02-11", "description": "家樂福 Carrefour", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 1220, "ntdAmount": 1220}, {"txnDate": "2026-02-13", "postingDate": "2026-02-13", "description": "台灣大車隊55688", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 340, "ntdAmount": 340}, {"txnDate": "2026-02-16", "postingDate": "2026-02-17", "description": "CATHAY LIFE INS", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": 2980, "ntdAmount": 2980}, {"txnDate": "2026-02-20", "postingDate": "2026-02-20", "description": "他行提款機繳款(轉帳)", "isForeignTxn": false, "txnLoc": "TWN", "amtCy": "TWD", "amount": -18000, "ntdAmount": -18000}];
 
 let DATA = [];
+let importVersion = 0;
 const clicked = { purpose:null, month:null, country:null, merchant:null };
 
 function fmtTwd(n){
@@ -224,9 +225,6 @@ function esc(s){
 }
 function normalizeText(s){
   return String(s ?? "").normalize("NFKC").replace(/\s+/g," ").trim();
-}
-function monthOf(txnDate){
-  return String(txnDate || "").slice(0,7);
 }
 function unique(arr){ return Array.from(new Set(arr)); }
 
@@ -340,78 +338,114 @@ function detectMerchantAndPurpose(description,isForeign){
   return { merchant: clean || "（未知店家）", purpose:"其他", confidence:0.55, isForeignFee:false };
 }
 
-function normalizeRecord(r){
-  const txnDate = r.txnDate || r.transactionDate || r.date || "";
-  const postingDate = r.postingDate || r.postDate || "";
-  const description = r.description || r.desc || r.memo || r.merchant || "";
-  const ntdAmount = Number(r.ntdAmount ?? r.amountTWD ?? r.localAmount ?? 0);
-  const amount = Number(r.amount ?? r.foreignAmount ?? ntdAmount);
-  const isForeignTxn = Boolean(r.isForeignTxn);
-  const txnLoc = (r.txnLoc || r.country || "").trim() || null;
-  const amtCy = (r.amtCy || r.currency || "").trim() || null;
+function statementDate(value){
+  const date = String(value ?? "").trim();
+  const parts = /^(\d{4})([/-])(\d{1,2})\2(\d{1,2})(?:T.+)?$/.exec(date);
+  if(parts && (!date.includes("T") || Number.isFinite(Date.parse(date)))){
+    const key = `${parts[1]}-${parts[3].padStart(2,"0")}-${parts[4].padStart(2,"0")}`;
+    const parsed = new Date(`${key}T00:00:00Z`);
+    if(Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0,10) === key) return key;
+  }
+  throw new Error("日期格式無法辨識，請使用 YYYY/MM/DD 或 YYYY-MM-DD。");
+}
 
+function statementAmount(value){
+  if(typeof value === "number" || (typeof value === "string" && value.trim())){
+    const amount = Number(value);
+    if(Number.isFinite(amount)) return amount;
+  }
+  throw new Error("金額必須是有效數字。");
+}
+
+function normalizeRecord(r, source = ""){
+  if(!r || typeof r !== "object" || Array.isArray(r)) throw new Error("交易紀錄必須是物件。");
+  const txnDate = statementDate(r.txnDate || r.transactionDate || r.date);
+  const posted = r.postingDate || r.postDate;
+  const postingDate = posted ? statementDate(posted) : "";
+  const description = r.description || r.desc || r.memo || r.merchant;
+  if(typeof description !== "string" || !description.trim()) throw new Error("缺少交易描述。");
+  const ntdAmount = statementAmount(r.ntdAmount ?? r.amountTWD ?? r.localAmount);
+  const original = r.amount ?? r.foreignAmount;
+  const amount = original == null || original === "" ? null : statementAmount(original);
+  const foreignFlag = String(r.isForeignTxn ?? false).trim().toLowerCase();
+  if(!["true","false","1","0",""].includes(foreignFlag)) throw new Error("海外交易標記無法辨識。");
+  const isForeignTxn = foreignFlag === "true" || foreignFlag === "1";
+  const txnLoc = String(r.txnLoc || r.country || "").trim().toUpperCase();
+  const amtCy = String(r.amtCy || r.currency || "").trim().toUpperCase();
   const parsed = detectMerchantAndPurpose(description,isForeignTxn);
-  const month = monthOf(txnDate);
-  const needsReview = (!parsed.isForeignFee && ntdAmount > 0 && ((isForeignTxn && parsed.confidence < 0.75) || parsed.confidence < 0.5));
-
+  let creditType = "";
+  if(ntdAmount < 0){
+    if(/繳款/.test(description)) creditType = "繳款";
+    else if(/cashback|現金回饋|刷卡金|回饋金/i.test(normalizeText(description))) creditType = "刷卡回饋";
+    else creditType = "退款與其他折抵";
+  }
+  if(creditType === "刷卡回饋"){
+    parsed.purpose = creditType;
+    parsed.confidence = 0.98;
+  }
   return {
-    txnDate, postingDate, month, description,
-    ntdAmount, amount, isForeignTxn, txnLoc, amtCy,
-    merchant: parsed.merchant,
-    purpose: parsed.purpose,
-    confidence: parsed.confidence,
-    isForeignFee: parsed.isForeignFee,
-    needsReview
+    txnDate, postingDate, month:txnDate.slice(0,7), source, description,
+    ntdAmount, amount, isForeignTxn, txnLoc, amtCy, creditType, ...parsed,
+    needsReview:ntdAmount > 0 && !parsed.isForeignFee && parsed.confidence < 0.75
   };
 }
 
 function extractRecords(json){
   if(Array.isArray(json)) return json;
-  if(json && Array.isArray(json.payload)) return json.payload;
-  if(json && Array.isArray(json.transactions)) return json.transactions;
-  return [];
+  if(Array.isArray(json?.payload)) return json.payload;
+  if(Array.isArray(json?.transactions)) return json.transactions;
+  throw new Error("找不到交易陣列，支援最外層陣列及 payload、transactions 欄位。");
 }
 
 async function loadFiles(files){
+  const version = ++importVersion;
   const all = [];
-  const names = [];
-  for(const file of files){
-    try{
-      const text = await file.text();
-      const json = JSON.parse(text);
-      const records = extractRecords(json).map(normalizeRecord);
-      all.push(...records);
-      names.push(file.name);
-    }catch(err){
-      console.error(err);
-      alert(`讀取失敗：${file.name}\n請確認是有效的 JSON 檔案。`);
-      return;
+  const fileCounts = new Map();
+  let location = "";
+  try{
+    for(const file of files){
+      location = file.name;
+      const count = (fileCounts.get(file.name)||0)+1;
+      fileCounts.set(file.name,count);
+      const source = count === 1 ? file.name : `${file.name}（${count}）`;
+      const records = extractRecords(JSON.parse(await file.text()));
+      if(version !== importVersion) return;
+      for(const [i,record] of records.entries()){
+        location = `${file.name} 第 ${i+1} 筆`;
+        all.push(normalizeRecord(record,source));
+      }
     }
+    if(!all.length) throw new Error("選取的檔案沒有交易紀錄。");
+  }catch(error){
+    if(version === importVersion){
+      const reason = error instanceof SyntaxError ? "JSON 格式無法辨識。" : error.message;
+      const previous = DATA.length ? `目前仍顯示原有的 ${fmtTwd(DATA.length)} 筆紀錄。` : "";
+      document.getElementById("loadStatus").textContent = `${location} 匯入失敗。${reason}${previous}`;
+    }
+    return;
   }
-  DATA = all.sort((a,b)=> String(a.txnDate).localeCompare(String(b.txnDate)));
+  replaceData(all, `已匯入 ${files.length} 份檔案`);
+}
+
+function replaceData(rows, status){
+  DATA = rows.sort((a,b)=>b.txnDate.localeCompare(a.txnDate) || b.ntdAmount-a.ntdAmount);
   resetClicked();
   refreshMonthOptions();
+  if(DATA.length){
+    status += `，共 ${fmtTwd(DATA.length)} 筆。交易期間 ${DATA.at(-1).txnDate} 至 ${DATA[0].txnDate}。`;
+  }
+  document.getElementById("loadStatus").textContent = status;
   updateAll();
-  const uniqueMonths = unique(DATA.map(x=>x.month).filter(Boolean)).sort();
-  document.getElementById("loadStatus").innerHTML =
-    `已載入 <b>${DATA.length.toLocaleString("zh-Hant-TW")}</b> 筆，來自 <b>${names.length}</b> 個檔案；月份：<span class="pill good">${uniqueMonths.join(" / ") || "—"}</span>`;
 }
 
 function loadDemo(){
-  DATA = DEMO_TRANSACTIONS.map(normalizeRecord);
-  resetClicked();
-  refreshMonthOptions();
-  updateAll();
-  document.getElementById("loadStatus").innerHTML =
-    `目前載入的是 <b>內建 Demo 假資料</b>，共 <b>${DATA.length}</b> 筆；可直接體驗多月份合併分析與篩選。`;
+  ++importVersion;
+  replaceData(DEMO_TRANSACTIONS.map(r=>normalizeRecord(r,"示範資料")), "已載入示範資料");
 }
 
 function clearData(){
-  DATA = [];
-  resetClicked();
-  refreshMonthOptions();
-  updateAll();
-  document.getElementById("loadStatus").textContent = "尚未載入資料。可先用右上角「載入內建 Demo」體驗功能。";
+  ++importVersion;
+  replaceData([], "已清空交易紀錄。");
 }
 
 function refreshMonthOptions(){
@@ -746,21 +780,23 @@ function renderTable(rows){
   document.getElementById("tableHint").textContent = `顯示 ${show.length.toLocaleString("zh-Hant-TW")} / ${sorted.length.toLocaleString("zh-Hant-TW")} 筆（避免卡頓最多顯示 2500 筆）。`;
 }
 
+function csvCell(value){
+  let s = String(value ?? "");
+  if(typeof value === "string" && /^\s*[=+@-]/.test(s)) s = "'"+s;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s;
+}
+
 function downloadCurrentCsv(){
   const rows = filteredRows();
-  if(!rows.length){ alert("目前沒有資料可下載。"); return; }
-  const cols = ["txnDate","month","ntdAmount","amount","amtCy","isForeignTxn","txnLoc","purpose","merchant","confidence","description"];
-  const csv = [cols.join(",")].concat(rows.map(r => cols.map(c => {
-    const v = r[c];
-    if(v === null || v === undefined) return "";
-    const s = String(v).replace(/"/g,'""');
-    return /[",\n]/.test(s) ? `"${s}"` : s;
-  }).join(","))).join("\n");
-  const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+  if(!rows.length) return;
+  const cols = ["txnDate","month","ntdAmount","amount","amtCy","isForeignTxn","txnLoc","purpose","merchant","confidence","description","postingDate","source","isForeignFee","creditType"];
+  const lines = [cols.join(","), ...rows.map(r=>cols.map(c=>csvCell(r[c])).join(","))];
+  const blob = new Blob(["\uFEFF",lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url; a.download = "card-spending-view.csv";
-  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),0);
 }
 
 function updateAll(){
@@ -823,10 +859,10 @@ function bindEvents(){
   });
 }
 
-(function init(){
+document.addEventListener("DOMContentLoaded",()=>{
   bindEvents();
   updateAll();
-})();
+});
 </script>
 </body>
 </html>
